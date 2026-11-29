@@ -1002,20 +1002,28 @@ function saveLocalDailyUsage(u) {
   } catch (_) {}
 }
 
-function syncUsageFromServer(serverUsage, serverSub) {
+function syncUsageFromServer(serverUsage, serverSub, opts = {}) {
   const limit = Math.max(1, Number(serverUsage?.limit ?? serverSub?.dailyLimit ?? usageState.limit ?? 3));
   const local = loadLocalDailyUsage(limit);
+  const minUsed = Math.max(0, Number(opts.minUsed) || 0);
 
-  if (serverUsage && typeof serverUsage.remaining === 'number') {
-    const serverUsed = typeof serverUsage.used === 'number'
-      ? serverUsage.used
-      : Math.max(0, limit - serverUsage.remaining);
-    const used = Math.max(local.used, serverUsed);
+  if (serverUsage && typeof serverUsage.remaining === 'number' && Number.isFinite(serverUsage.remaining)) {
+    const serverRemaining = Math.max(0, Math.min(limit, Number(serverUsage.remaining)));
+    const serverUsed = (typeof serverUsage.used === 'number' && Number.isFinite(serverUsage.used))
+      ? Math.max(0, Number(serverUsage.used))
+      : Math.max(0, limit - serverRemaining);
+
+    const used = serverUsed > 0
+      ? Math.max(local.used, minUsed, serverUsed)
+      : Math.max(local.used, minUsed);
     const remaining = Math.max(0, limit - used);
     usageState = { used, remaining, limit };
     saveLocalDailyUsage(usageState);
   } else {
-    usageState = local;
+    const used = Math.max(local.used, minUsed);
+    const remaining = Math.max(0, limit - used);
+    usageState = { used, remaining, limit };
+    saveLocalDailyUsage(usageState);
   }
 }
 
@@ -1747,32 +1755,96 @@ drop.addEventListener('drop', e => pick(e.dataTransfer.files[0]));
 
 async function extract15sSegment(videoEl, startSec) {
   return new Promise((resolve, reject) => {
-    const stream = videoEl.captureStream ? videoEl.captureStream() : (videoEl.mozCaptureStream ? videoEl.mozCaptureStream() : null);
-    if (!stream) return reject(new Error('Browser does not support automatic trimming. Trim to 15s first.'));
+    const stream = videoEl.captureStream
+      ? videoEl.captureStream()
+      : (videoEl.mozCaptureStream ? videoEl.mozCaptureStream() : null);
+    if (!stream) {
+      return reject(new Error('Browser does not support automatic trimming. Trim to 15s first.'));
+    }
 
-    const mimeType = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 1400000 } : undefined);
+    const mimeType = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+      .find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+
+    let recorder;
+    try {
+      recorder = new MediaRecorder(
+        stream,
+        mimeType ? { mimeType, videoBitsPerSecond: 1400000 } : undefined
+      );
+    } catch (_) {
+      return reject(new Error('Could not start clip trimmer in this browser.'));
+    }
+
     const chunks = [];
+    let settled = false;
+    let stopTimer = null;
 
-    recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-    recorder.onerror = () => reject(new Error('Could not extract 15s segment.'));
-    recorder.onstop = () => {
+    const finishReject = (msg) => {
+      if (settled) return;
+      settled = true;
+      if (stopTimer) clearTimeout(stopTimer);
+      videoEl.onseeked = null;
       videoEl.pause();
       stopLivePlaybackMonitor();
-      resolve(new Blob(chunks, { type: recorder.mimeType || 'video/webm' }));
+      reject(new Error(msg));
     };
 
-    const durationMs = Math.min(CONFIG.MAX_SECONDS, Math.max(1, (videoEl.duration || startSec + CONFIG.MAX_SECONDS) - startSec)) * 1000;
-    videoEl.currentTime = startSec;
-    videoEl.muted = false;
+    recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    recorder.onerror = () => finishReject('Could not extract 15s segment.');
+    recorder.onstop = () => {
+      if (settled) return;
+      settled = true;
+      if (stopTimer) clearTimeout(stopTimer);
+      videoEl.pause();
+      stopLivePlaybackMonitor();
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      if (!blob || blob.size === 0) {
+        return reject(new Error('Captured 15s segment was empty. Try a shorter clip or another browser.'));
+      }
+      resolve(blob);
+    };
+
+    const durationMs = Math.min(
+      CONFIG.MAX_SECONDS,
+      Math.max(1, (videoEl.duration || startSec + CONFIG.MAX_SECONDS) - startSec)
+    ) * 1000;
+
+    const beginCapture = () => {
+      if (settled || recorder.state !== 'inactive') return;
+      try {
+        recorder.start(250);
+      } catch (_) {
+        return finishReject('Could not record 15s clip segment.');
+      }
+      startLivePlaybackMonitor(startSec);
+      videoEl.play().catch(() => {
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      });
+      stopTimer = setTimeout(() => {
+        if (recorder.state !== 'inactive') recorder.stop();
+      }, durationMs);
+    };
+
+    const targetTime = Number(startSec) || 0;
+    const seekFallbackTimer = setTimeout(() => {
+      videoEl.onseeked = null;
+      beginCapture();
+    }, 900);
 
     videoEl.onseeked = () => {
+      clearTimeout(seekFallbackTimer);
       videoEl.onseeked = null;
-      recorder.start(250);
-      startLivePlaybackMonitor(startSec);
-      videoEl.play().catch(() => { videoEl.muted = true; videoEl.play(); });
-      setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, durationMs);
+      beginCapture();
     };
+
+    if (Math.abs((videoEl.currentTime || 0) - targetTime) < 0.05 && videoEl.readyState >= 2) {
+      clearTimeout(seekFallbackTimer);
+      videoEl.onseeked = null;
+      beginCapture();
+    } else {
+      videoEl.currentTime = targetTime;
+    }
   });
 }
 
@@ -1824,10 +1896,13 @@ async function identifyOnServer(mediaBlob, activeEmail) {
   const headers = { 'Content-Type': 'application/json' };
   if (activeEmail) headers['x-user-email'] = activeEmail;
 
+  const payload = { mediaBase64, mimeType: cleanMime, email: activeEmail || undefined };
+  if (clue) payload.clue = clue;
+
   const res = await fetch(CONFIG.API_ENDPOINT, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ mediaBase64, mimeType: cleanMime, clue, email: activeEmail || undefined })
+    body: JSON.stringify(payload)
   });
 
   const data = await res.json().catch(() => ({}));
@@ -1849,12 +1924,16 @@ async function identifyOnServer(mediaBlob, activeEmail) {
 
   if (!res.ok) throw new Error(data.error || 'Could not identify this clip.');
 
-  // Update remaining scans: use server usage if provided, otherwise decrement local count
+  // Always record this completed scan locally, and reconcile with server usage
+  const limit = Math.max(1, Number(data?.usage?.limit ?? usageState.limit ?? subState.dailyLimit ?? 3));
+  const nextLocalUsed = Math.min(limit, (Number(usageState.used) || 0) + 1);
   if (data?.usage && typeof data.usage.remaining === 'number') {
-    syncUsageFromServer(data.usage, subState);
+    syncUsageFromServer(data.usage, subState, { minUsed: nextLocalUsed });
     updateSubscriptionUI();
   } else {
-    incrementUsageAfterScan();
+    usageState = { used: nextLocalUsed, remaining: Math.max(0, limit - nextLocalUsed), limit };
+    saveLocalDailyUsage(usageState);
+    updateSubscriptionUI();
   }
 
   return data;
@@ -1945,15 +2024,30 @@ async function shareMatch() {
   const text = `Identified with ClipZam AI: ${d.title}${d.year ? ` (${d.year})` : ''}${seText} — ${pct}% match`;
   const url = d.tmdb_url || window.location.href;
 
+  const sharePayload = `${text} ${d.tmdb_url || ''}`.trim();
   if (navigator.share) {
     try { await navigator.share({ title: d.title, text, url }); return; } catch (_) {}
   }
-  const ta = document.createElement('textarea');
-  ta.value = `${text} ${d.tmdb_url || ''}`.trim();
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  document.body.removeChild(ta);
+  let copied = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(sharePayload);
+      copied = true;
+    } catch (_) {}
+  }
+  if (!copied) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = sharePayload;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
   const btn = $('shareBtn');
   if (btn) {
     const orig = btn.innerHTML;
@@ -2063,7 +2157,7 @@ function render(d, options = {}) {
 
           <div class="mt-4 flex flex-wrap items-center gap-2.5">
             ${d.trailer_key ? `
-              <button type="button" onclick="openTrailer('${esc(d.trailer_key)}', '${esc(d.title).replace(/'/g, "\\'")}')" class="min-h-[40px] px-4 py-2 rounded-xl btn-primary-blue text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <button type="button" data-trailer-key="${esc(d.trailer_key)}" data-trailer-title="${esc(d.title)}" onclick="openTrailer(this.dataset.trailerKey, this.dataset.trailerTitle)" class="min-h-[40px] px-4 py-2 rounded-xl btn-primary-blue text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 <span>Watch Trailer</span>
               </button>` : ''}
