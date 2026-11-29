@@ -1,11 +1,11 @@
-import { onRequestPost as identifyPost } from "./functions/api/identify.js";
-import { onRequestPost as paystackInitPost } from "./functions/api/paystack/init.js";
+import { onRequestPost as identifyPost } from "../functions/api/identify.js";
+import { onRequestPost as paystackInitPost } from "../functions/api/paystack/init.js";
 import {
   getDailyUsage,
   getSubscriptionState,
   jsonResponse,
   normalizeEmail,
-} from "./functions/api/_sub.js";
+} from "../functions/api/_sub.js";
 
 export default {
   async fetch(request, env, ctx) {
