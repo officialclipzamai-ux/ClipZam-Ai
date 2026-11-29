@@ -5,5 +5,15 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CLIPZAM_KV",
+      "id": "4ed26185c2644513808a487e2bb68a21"
+    },
+    {
+      "binding": "CLIPZAM_SUBSCRIPTIONS",
+      "id": "c58ff0bea116436882d0f8744413263a"
+    }
+  ]
 }
