@@ -1,24 +1,39 @@
-import { onRequestPost } from "../functions/api/identify.js";
+import { onRequestPost as identifyPost } from "./functions/api/identify.js";
+import { onRequestPost as paystackInitPost } from "./functions/api/paystack/init.js";
+import {
+  getDailyUsage,
+  getSubscriptionState,
+  jsonResponse,
+  normalizeEmail,
+} from "./functions/api/_sub.js";
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const path = url.pathname;
+    const context = { request, env, waitUntil: ctx.waitUntil.bind(ctx) };
 
-    if (url.pathname === "/api/identify") {
-      if (request.method === "POST" && typeof onRequestPost === "function") {
-        return onRequestPost({ request, env, ctx });
-      }
-      return new Response("Method Not Allowed", { status: 405 });
+    if (request.method === "POST" && path === "/api/identify") {
+      return identifyPost(context);
     }
 
-    if (env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.status !== 404) {
-        return assetRes;
-      }
+    if (request.method === "POST" && path === "/api/paystack/init") {
+      return paystackInitPost(context);
     }
 
-    return new Response("Not Found", { status: 404 });
+    if (request.method === "GET" && path === "/api/subscription/status") {
+      const email =
+        normalizeEmail(url.searchParams.get("email") || "") ||
+        normalizeEmail(request.headers.get("x-user-email") || "");
+      const subscription = await getSubscriptionState(env, email);
+      const usage = await getDailyUsage(env, email, subscription.dailyLimit);
+      return jsonResponse({ subscription, usage }, 200);
+    }
+
+    if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      return env.ASSETS.fetch(request);
+    }
+
+    return jsonResponse({ error: "Not Found" }, 404);
   },
 };
-      
