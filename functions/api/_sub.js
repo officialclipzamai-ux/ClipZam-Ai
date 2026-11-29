@@ -20,7 +20,7 @@ export function normalizeEmail(raw) {
 }
 
 export function getTodayKey() {
-  return new Date().toISOString().slice(0, 10); // YYYY-MM-DD (UTC)
+  return new Date().toISOString().slice(0, 10);
 }
 
 export function getLimits(env) {
@@ -76,7 +76,6 @@ export async function getSubscriptionState(env, email) {
     };
   }
 
-  // If expired, normalize back to free in KV
   if (raw && raw.plan === "pro") {
     await kv.put(
       subKey(email),
@@ -113,7 +112,6 @@ export async function activateThirtyDayPro(env, email, reference, meta = {}) {
     throw new Error("Valid customer email is required.");
   }
 
-  // Idempotency check so webhook + verify cannot double-grant for the same reference
   if (reference) {
     const existingTx = await kv.get(txKey(reference), { type: "json" });
     if (existingTx && existingTx.applied) {
@@ -124,7 +122,6 @@ export async function activateThirtyDayPro(env, email, reference, meta = {}) {
 
   const currentState = await getSubscriptionState(env, normalizedEmail);
   const now = Date.now();
-  // Extend from current expiry if already active, otherwise start a fresh 30-day window
   const baseTime = currentState.isPro && currentState.expiresAt > now ? currentState.expiresAt : now;
   const expiresAt = baseTime + THIRTY_DAYS_MS;
 
@@ -209,5 +206,4 @@ export async function consumeDailyScan(env, email, dailyLimit) {
     remaining: Math.max(0, dailyLimit - nextCount),
     limit: dailyLimit,
   };
-      }
-    
+}
