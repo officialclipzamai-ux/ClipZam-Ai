@@ -7,7 +7,7 @@ import {
 
 const IMG = "https://image.tmdb.org/t/p/w500";
 const MIME_FIX = {
-  "video/quicktime": "video/mov",
+  "video/mov": "video/quicktime",
   "audio/mpeg": "audio/mp3",
   "audio/x-m4a": "audio/aac",
   "audio/mp4": "audio/aac",
@@ -94,7 +94,7 @@ async function callGemini(apiKey, modelOrList, body) {
 
 async function verifyWithWebSearch(apiKey, model, guessObj, clue) {
   const lines = (guessObj.dialogue || []).map((l) => `"${l}"`).join(" / ");
-  const prompt = `A short clip contains these spoken lines: ${lines} ${clue ? `Additional user clues: ${clue}\n` : ""}Initial guess: ${guessObj.title ? `${guessObj.title} (${guessObj.type || "?"})` : "none"}. Use web search to find which movie or TV episode these lines come from. Reply with ONLY JSON: {"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1} Do not guess. If the search does not confirm it, set title to null.`;
+  const prompt = `A short video clip contains these spoken lines: ${lines}. ${clue ? `User clues: ${clue}. ` : ""}Initial visual/audio match: ${guessObj.title ? `${guessObj.title} (${guessObj.type || "movie"})` : "unknown"}. Use web search to confirm the exact movie or TV episode. Reply with ONLY JSON: {"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1}. Do not guess; if unsure, return null.`;
 
   const rawText = await callGemini(apiKey, model, {
     contents: [{ parts: [{ text: prompt }] }],
@@ -118,7 +118,8 @@ async function verifyWithWebSearch(apiKey, model, guessObj, clue) {
     };
   }
 
-  if ((verified.confidence || 0) > (guessObj.confidence || 0)) {
+  // Only replace if video failed to find a title, or web search is near-certain (>= 0.85)
+  if (!guessObj.title || (verified.confidence || 0) >= 0.85) {
     return {
       ...guessObj,
       title: verified.title,
@@ -127,7 +128,7 @@ async function verifyWithWebSearch(apiKey, model, guessObj, clue) {
       season: verified.season,
       episode: verified.episode,
       confidence: verified.confidence,
-      evidence: "Found by searching the spoken lines.",
+      evidence: "Found by matching spoken dialogue.",
     };
   }
 
@@ -278,13 +279,15 @@ export async function onRequestPost(context) {
     const { request, env } = context;
     const apiKey = env.GEMINI_API_KEY;
     const tmdbToken = env.TMDB_TOKEN;
-    const primaryModel = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+    // Prioritize full multimodal Flash models first for accurate video + actor recognition
+    const primaryModel = env.GEMINI_MODEL || "gemini-3.8-flash";
     const modelCandidates = [
       ...new Set([
         primaryModel,
-        "gemini-3.5-flash-lite",
-        "gemini-4-hydrogen",
         "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
       ]),
     ];
 
@@ -318,23 +321,34 @@ export async function onRequestPost(context) {
       );
     }
 
-    const mediaBase64 = body?.mediaBase64;
+    // Strip any accidental "data:video/mp4;base64," prefix if frontend included it
+    let mediaBase64 = body?.mediaBase64;
+    if (typeof mediaBase64 === "string" && mediaBase64.includes(",")) {
+      mediaBase64 = mediaBase64.split(",")[1];
+    }
+
     const clue = typeof body?.clue === "string" ? body.clue.trim() : "";
 
     if (!mediaBase64) {
       return jsonResponse({ error: "No clip data received." }, 400);
     }
 
-    const rawMime = String(body?.mimeType || "video/mp4").split(";")[0];
+    const rawMime = String(body?.mimeType || "video/mp4").split(";")[0].trim();
     const mimeType = MIME_FIX[rawMime] || rawMime;
 
-    const basePrompt =
-      typeof body?.prompt === "string" && body.prompt.trim()
-        ? body.prompt.trim()
-        : `You are a movie and TV identification expert. Watch and listen to this short clip (max 15s). Use ALL clues: spoken dialogue, accents, music, on-screen text, actors, costumes, locations, cinematography. Return ONLY JSON with: {"title":"official title in English","year":2010 or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1,"evidence":"one short sentence","scene_context":"short 3-6 word scene description","characters":["up to 3 characters or actors"],"dialogue":["up to 3 short spoken lines"],"similar":["up to 5 similar titles"]} If you cannot identify it, set title to null and confidence to 0. Never invent a title.`;
+    const basePrompt = `You are a world-class movie, anime, and TV series identification expert. Carefully watch every frame and listen closely to all audio in this short clip (up to 15s).
+Analyze:
+1. Recognizable actors' faces, voices, hairstyles, and ages.
+2. Exact spoken dialogue, accents, and background soundtrack/score.
+3. Costumes, props, CGI style, color grading, subtitles/watermarks, and set locations.
+
+Return ONLY valid JSON:
+{"title":"official English title or null","year":2010 or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1,"evidence":"one short sentence citing the actor, scene, or dialogue","scene_context":"short 3-6 word scene description","characters":["up to 3 characters or actors"],"dialogue":["up to 3 exact spoken lines"],"similar":["up to 5 similar titles"]}
+
+If you cannot confidently recognize the movie or show, set title to null and confidence to 0. Never guess a random title.`;
 
     const fullPrompt = clue
-      ? `${basePrompt}\nAdditional user clues (dialogue, scene details, or actors): ${clue}`
+      ? `${basePrompt}\nAdditional user clues: ${clue}`
       : basePrompt;
 
     const rawGeminiText = await callGemini(apiKey, modelCandidates, {
@@ -348,7 +362,7 @@ export async function onRequestPost(context) {
       ],
       generationConfig: {
         responseMimeType: "application/json",
-        temperature: 0.2,
+        temperature: 0.1,
       },
     });
 
@@ -363,10 +377,15 @@ export async function onRequestPost(context) {
     if (
       Array.isArray(guessObj.dialogue) &&
       guessObj.dialogue.length &&
-      (guessObj.confidence || 0) < 0.8
+      (!guessObj.title || (guessObj.confidence || 0) < 0.7)
     ) {
       try {
-        guessObj = await verifyWithWebSearch(apiKey, modelCandidates[0], guessObj, clue);
+        guessObj = await verifyWithWebSearch(
+          apiKey,
+          modelCandidates[0],
+          guessObj,
+          clue
+        );
       } catch (_) {}
     }
 
@@ -385,5 +404,4 @@ export async function onRequestPost(context) {
       500
     );
   }
-        }
-  
+}
