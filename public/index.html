@@ -588,13 +588,17 @@
   <footer class="border-t border-white/[0.08] bg-obsidian/70 backdrop-blur-md py-4 px-4 sm:px-6 text-center">
     <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
       <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <a href="#help" id="helpLink" class="hover:text-white transition-colors">Help &amp; Support</a>
+        <span class="text-slate-600">·</span>
         <a href="#terms" id="termsLink" class="hover:text-white transition-colors">Terms &amp; Conditions</a>
         <span class="text-slate-600">·</span>
         <a href="#privacy" id="privacyLink" class="hover:text-white transition-colors">Privacy Policy</a>
-        <span class="text-slate-600">·</span>
-        <span class="font-medium text-slate-200">Founder &amp; CEO: Glory E Samson</span>
       </div>
-      <p class="font-mono text-[11px] text-slate-500">ClipZam AI · Find it. Watch it.</p>
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <p class="font-mono text-[11px] text-slate-500">ClipZam AI · Find it. Watch it.</p>
+        <span class="text-slate-600">·</span>
+        <span class="font-medium text-slate-200">Founder: Glory E Samson</span>
+      </div>
     </div>
   </footer>
 
@@ -752,6 +756,19 @@
           Pay $3.50 (≈ ₦5,430) via Paystack
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Help, Terms & Privacy Info Modal -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md">
+    <div class="w-full max-w-xl max-h-[90dvh] bg-surface border border-white/[0.12] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-up">
+      <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-obsidian/75 shrink-0">
+        <h2 id="infoModalTitle" class="font-display font-bold text-base sm:text-lg text-white">Help &amp; Support</h2>
+        <button id="closeInfoModalBtn" type="button" aria-label="Close" class="min-w-[34px] min-h-[34px] rounded-lg bg-elevated hover:bg-white/[0.12] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="infoModalBody" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed"></div>
     </div>
   </div>
 
@@ -2238,6 +2255,104 @@ function render(d, options = {}) {
 
   openResultModal();
 }
+
+/* ============================================================================
+ * Footer Info Modals (Help & Support, Terms & Conditions, Privacy Policy)
+ * ========================================================================== */
+const INFO_MODAL_CONTENT = {
+  help: {
+    title: 'Help & Support',
+    html: `
+      <div class="rounded-xl bg-elevated/85 border border-white/[0.08] p-4 space-y-1.5">
+        <div class="text-xs font-mono uppercase tracking-wider text-sky-300">Direct Support Email</div>
+        <p class="text-sm font-semibold text-white">
+          <a href="mailto:officialclipzamai@gmail.com" class="text-sky-400 hover:underline">officialclipzamai@gmail.com</a>
+        </p>
+        <p class="text-xs text-slate-400">Reach out anytime for billing help, Paystack verification, or clip identification questions.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">Supported Clip Formats &amp; Limits</h3>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li>Video &amp; audio formats: <strong>MP4, MOV, WebM, MP3</strong> (up to 45 MB raw file; 10 MB per 15-second scan).</li>
+          <li>Videos longer than 15 seconds can be trimmed directly inside ClipZam using the built-in 15s window slider.</li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">Daily Free &amp; Pro Quotas</h3>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li><strong>Free Plan:</strong> 3 scans per day (1st scan instant, email verification required for scans 2–3), resetting daily at 12:00 AM.</li>
+          <li><strong>ClipZam Pro:</strong> 150 scans per day across Day Pass ($1.50), Weekly Pro ($2.50), and Monthly Pro ($3.50).</li>
+        </ul>
+      </div>
+    `
+  },
+  terms: {
+    title: 'Terms & Conditions',
+    html: `
+      <p class="text-xs font-mono text-slate-400">Effective Date: 2026 · ClipZam AI</p>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">1. Acceptance of Terms</h3>
+        <p>By accessing or using ClipZam AI, you agree to be bound by these Terms &amp; Conditions. If you do not agree, please discontinue use of the service.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">2. Service Description &amp; Fair Use</h3>
+        <p>ClipZam AI identifies movies and TV shows from short user-uploaded video or audio clips (up to 15 seconds per scan). You agree only to upload clips you have the right to process and not to abuse, automate, or circumvent daily scan limits.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">3. Subscriptions, Billing &amp; Auto-Renewal</h3>
+        <p>Paid plans (Day Pass, Weekly Pro, Monthly Pro) grant up to 150 scans per day for the active plan period. Weekly and Monthly subscriptions have auto-renewal enabled by default and may be toggled off at any time in your plan settings prior to the next billing cycle.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">4. Intellectual Property &amp; Third-Party Data</h3>
+        <p>Movie/TV metadata, posters, and streaming availability are provided for informational discovery. All third-party titles and trademarks belong to their respective owners.</p>
+      </div>
+    `
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    html: `
+      <p class="text-xs font-mono text-slate-400">Effective Date: 2026 · ClipZam AI</p>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">1. Information We Collect</h3>
+        <p><strong>Uploaded Clips:</strong> Video and audio segments submitted for identification are processed solely to match the scene and are not sold or published.</p>
+        <p><strong>Email Address:</strong> Collected when unlocking free scans #2–3 or activating a ClipZam Pro subscription to sync your daily quota and payment receipts.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">2. Local Browser Storage</h3>
+        <p>ClipZam AI stores your daily scan counter, selected country/currency, email preference, and today's match history locally in your browser. Match history automatically clears at 12:00 AM daily.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">3. Payments &amp; Security</h3>
+        <p>All paid transactions are securely processed via Paystack. ClipZam AI never stores your full card number or banking credentials on our servers.</p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white">4. Contact</h3>
+        <p>For privacy inquiries or data deletion requests, contact <a href="mailto:officialclipzamai@gmail.com" class="text-sky-400 hover:underline">officialclipzamai@gmail.com</a>.</p>
+      </div>
+    `
+  }
+};
+
+function openInfoModal(sectionKey) {
+  const entry = INFO_MODAL_CONTENT[sectionKey];
+  if (!entry) return;
+  $('infoModalTitle').textContent = entry.title;
+  $('infoModalBody').innerHTML = entry.html;
+  $('infoModal').classList.remove('hidden');
+  $('infoModal').classList.add('flex');
+  $('infoModalBody').scrollTop = 0;
+}
+
+function closeInfoModal() {
+  $('infoModal').classList.add('hidden');
+  $('infoModal').classList.remove('flex');
+}
+
+$('helpLink')?.addEventListener('click', e => { e.preventDefault(); openInfoModal('help'); });
+$('termsLink')?.addEventListener('click', e => { e.preventDefault(); openInfoModal('terms'); });
+$('privacyLink')?.addEventListener('click', e => { e.preventDefault(); openInfoModal('privacy'); });
+$('closeInfoModalBtn')?.addEventListener('click', closeInfoModal);
+$('infoModal')?.addEventListener('click', e => { if (e.target === $('infoModal')) closeInfoModal(); });
 
 (async function initApp() {
   setSelectedCountry(detectDefaultCountry());
