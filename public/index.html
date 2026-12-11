@@ -203,7 +203,6 @@
         <button type="button" data-nav="history" class="nav-link px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">History</button>
         <button type="button" data-nav="pricing" class="nav-link px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">Pricing</button>
         <button type="button" data-nav="how-it-works" class="nav-link px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">How It Works</button>
-        <button type="button" data-open-help class="px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">Help</button>
       </nav>
 
       <!-- Top-Right Scan Counter Pill + Profile Icon Button -->
@@ -479,7 +478,7 @@
             <ul class="space-y-2 text-xs sm:text-sm text-slate-300 pt-2 border-t border-white/[0.06]">
               <li class="flex items-center gap-2"><span class="text-sky-400">✓</span><span><strong>150 clip scans</strong> for 24 hours</span></li>
               <li class="flex items-center gap-2"><span class="text-sky-400">✓</span><span>Single payment · No recurring billing</span></li>
-              <li class="flex items-center gap-2"><span class="text-sky-400">✓</span><span>All-inclusive price (local & international cards)</span></li>
+              <li class="flex items-center gap-2"><span class="text-sky-400">✓</span><span>All-inclusive price (no extra checkout fee)</span></li>
             </ul>
           </div>
           <button type="button" data-select-tier="day" class="select-tier-btn w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated hover:bg-sky-500/20 border border-sky-400/40 font-display font-bold text-xs sm:text-sm text-white cursor-pointer transition-all">
@@ -539,16 +538,6 @@
           </button>
         </div>
       </div>
-
-      <!-- International Card & Multi-Currency Transparency Note -->
-      <div class="rounded-2xl bg-surface/90 border border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-300">
-        <p class="leading-relaxed">
-          <strong class="text-white">Paying from outside Nigeria?</strong> Select your country above to view live converted estimates. International Visa, Mastercard &amp; Amex cards are processed securely by Paystack, with automatic currency conversion handled by your card issuer.
-        </p>
-        <button type="button" data-open-help class="shrink-0 min-h-[36px] px-3.5 py-2 rounded-xl bg-elevated hover:bg-white/[0.09] border border-white/[0.1] font-semibold text-sky-300 cursor-pointer">
-          Need Help?
-        </button>
-      </div>
     </section>
 
     <!-- VIEW 4: HOW IT WORKS -->
@@ -596,52 +585,40 @@
   </main>
 
   <!-- Site Footer -->
-  <footer class="border-t border-white/[0.08] bg-obsidian/75 backdrop-blur-md py-6 px-4 sm:px-6 text-center">
-    <div class="max-w-5xl mx-auto flex flex-col items-center gap-3 text-xs text-slate-400">
-      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-300 font-medium">
-        <button type="button" data-open-help class="hover:text-sky-300 transition-colors cursor-pointer">Help &amp; Support</button>
-        <span class="text-white/20">•</span>
-        <button type="button" data-open-legal="terms" class="hover:text-sky-300 transition-colors cursor-pointer">Terms &amp; Conditions</button>
-        <span class="text-white/20">•</span>
-        <button type="button" data-open-legal="privacy" class="hover:text-sky-300 transition-colors cursor-pointer">Privacy Policy</button>
-        <span class="text-white/20">•</span>
-        <a href="mailto:officialclipzamai@gmail.com" class="font-mono text-[11px] text-sky-300 hover:underline">officialclipzamai@gmail.com</a>
+  <footer class="border-t border-white/[0.08] bg-obsidian/70 backdrop-blur-md py-4 px-4 sm:px-6 text-center">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <a href="#terms" id="termsLink" class="hover:text-white transition-colors">Terms &amp; Conditions</a>
+        <span class="text-slate-600">·</span>
+        <a href="#privacy" id="privacyLink" class="hover:text-white transition-colors">Privacy Policy</a>
+        <span class="text-slate-600">·</span>
+        <span class="font-medium text-slate-200">Founder &amp; CEO: Glory E Samson</span>
       </div>
-
       <p class="font-mono text-[11px] text-slate-500">ClipZam AI · Find it. Watch it.</p>
-
-      <div class="w-full pt-2.5 border-t border-white/[0.06] text-center">
-        <p class="font-medium text-slate-200">Founder: Glory E Samson</p>
-      </div>
     </div>
   </footer>
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav aria-label="Bottom navigation" class="fixed bottom-0 inset-x-0 z-30 md:hidden bg-[#060B1C]/95 backdrop-blur-xl border-t border-white/[0.08]">
-    <div class="grid grid-cols-5 h-16 max-w-md mx-auto">
+    <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
       <button type="button" data-bottom-nav="home" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-sky-400 cursor-pointer">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L3 10.5V21h6v-6h6v6h6V10.5L12 3z"/></svg>
-        <span class="text-[10px] font-semibold">Home</span>
+        <span class="text-[11px] font-semibold">Home</span>
       </button>
 
       <button type="button" data-bottom-nav="history" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-        <span class="text-[10px] font-medium">History</span>
+        <span class="text-[11px] font-medium">History</span>
       </button>
 
       <button type="button" data-bottom-nav="pricing" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
-        <span class="text-[10px] font-medium">Pricing</span>
+        <span class="text-[11px] font-medium">Pricing</span>
       </button>
 
       <button type="button" data-bottom-nav="how-it-works" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span class="text-[10px] font-medium">Guide</span>
-      </button>
-
-      <button type="button" data-open-help class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        <span class="text-[10px] font-medium">Help</span>
+        <span class="text-[11px] font-medium">How It Works</span>
       </button>
     </div>
   </nav>
@@ -774,209 +751,6 @@
         <button id="upgradePaystackBtn" type="button" class="w-full min-h-[46px] py-3 px-4 rounded-xl btn-primary-blue font-display font-bold text-sm text-white cursor-pointer transition-all">
           Pay $3.50 (≈ ₦5,430) via Paystack
         </button>
-
-        <p class="text-[11px] text-center text-slate-400 leading-relaxed">
-          By subscribing, you agree to our
-          <button type="button" data-open-legal="terms" class="text-sky-300 hover:underline cursor-pointer">Terms &amp; Conditions</button>
-          and
-          <button type="button" data-open-legal="privacy" class="text-sky-300 hover:underline cursor-pointer">Privacy Policy</button>.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Help & Support Modal -->
-  <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md">
-    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-surface border border-white/[0.12] rounded-2xl shadow-2xl animate-fade-up">
-      <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-white/[0.07]">
-        <div>
-          <h2 class="font-display font-bold text-lg text-white leading-tight">Help &amp; Support</h2>
-          <p class="text-xs text-slate-400 mt-1">Need assistance with scans, billing, or your Pro pass?</p>
-        </div>
-        <button id="closeHelpBtn" type="button" aria-label="Close help" class="min-w-[34px] min-h-[34px] rounded-lg bg-elevated hover:bg-white/[0.1] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-300">
-        <div class="rounded-xl bg-elevated/90 border border-sky-400/25 p-4 space-y-2.5">
-          <div class="text-[11px] font-mono uppercase tracking-wider text-sky-300">Official Support Email</div>
-          <div class="flex items-center justify-between gap-2 bg-obsidian/90 border border-white/[0.08] rounded-xl px-3.5 py-2.5">
-            <a href="mailto:officialclipzamai@gmail.com" class="font-mono text-xs sm:text-sm font-semibold text-white hover:text-sky-300 truncate">
-              officialclipzamai@gmail.com
-            </a>
-            <button id="copySupportEmailBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 font-mono text-[11px] font-semibold text-sky-300 cursor-pointer">
-              Copy
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            Include the email address used at checkout or your Paystack payment reference for faster billing assistance.
-          </p>
-        </div>
-
-        <div class="space-y-2.5">
-          <div class="rounded-xl bg-elevated/60 border border-white/[0.07] p-3.5">
-            <h3 class="font-display font-bold text-xs sm:text-sm text-white">International &amp; Local Cards</h3>
-            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-              We accept Nigerian cards, bank transfers, and USSD as well as supported international Visa, Mastercard, and Amex cards from countries like the US, UK, Ghana, Kenya, South Africa, Canada, and Europe. Currency conversion is handled automatically at checkout.
-            </p>
-          </div>
-
-          <div class="rounded-xl bg-elevated/60 border border-white/[0.07] p-3.5">
-            <h3 class="font-display font-bold text-xs sm:text-sm text-white">Tips for Best Identification Accuracy</h3>
-            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-              Use a clear 5–15 second clip containing spoken dialogue, visible actor faces, or recognizable background music, and add optional scene or actor clues when available.
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-1 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3 text-xs">
-            <button type="button" data-open-legal="terms" class="text-slate-400 hover:text-sky-300 cursor-pointer">Terms</button>
-            <button type="button" data-open-legal="privacy" class="text-slate-400 hover:text-sky-300 cursor-pointer">Privacy</button>
-          </div>
-          <a href="mailto:officialclipzamai@gmail.com?subject=ClipZam%20AI%20Support" class="min-h-[38px] px-4 py-2 rounded-xl btn-primary-blue font-display font-bold text-xs text-white inline-flex items-center justify-center">
-            Email Support
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Legal Modal (Terms & Conditions / Privacy Policy) -->
-  <div id="legalModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md">
-    <div class="w-full max-w-2xl max-h-[90dvh] bg-surface border border-white/[0.12] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-up">
-      <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-obsidian/75 shrink-0">
-        <div class="flex items-center gap-2">
-          <button type="button" data-legal-tab="terms" class="legal-tab-btn px-3 py-1.5 rounded-lg text-xs font-display font-bold text-white bg-sky-500/20 border border-sky-400/40 cursor-pointer">
-            Terms &amp; Conditions
-          </button>
-          <button type="button" data-legal-tab="privacy" class="legal-tab-btn px-3 py-1.5 rounded-lg text-xs font-display font-bold text-slate-300 hover:text-white bg-elevated border border-white/[0.08] cursor-pointer">
-            Privacy Policy
-          </button>
-        </div>
-        <button id="closeLegalBtn" type="button" aria-label="Close legal document" class="min-w-[34px] min-h-[34px] rounded-lg bg-elevated hover:bg-white/[0.1] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div id="legalContentScroll" class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
-        <!-- Terms & Conditions Content -->
-        <div id="legalTermsBody" class="space-y-4">
-          <div class="border-b border-white/[0.08] pb-3">
-            <h2 class="font-display font-extrabold text-xl text-white">Terms &amp; Conditions</h2>
-            <p class="font-mono text-[11px] text-slate-400 mt-1">Effective Date: December 2026 · ClipZam AI</p>
-          </div>
-
-          <p>
-            Welcome to <strong class="text-white">ClipZam AI</strong>. By accessing or using our website, web application, or services (collectively, the "Service"), you agree to be bound by these Terms &amp; Conditions. If you do not agree with any part of these Terms, you must not access or use the Service.
-          </p>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">1. Description of Service</h3>
-            <p>
-              ClipZam AI is an automated video and audio clip identification platform that analyzes short user-submitted media clips (up to 15 seconds) to help identify publicly released movies, television series, and related media metadata. ClipZam AI does <strong class="text-white">not</strong> host, stream, store for playback, distribute, or provide full downloads of copyrighted movies or television programs.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">2. Acceptable Use &amp; Intellectual Property</h3>
-            <ul class="list-disc pl-5 space-y-1.5">
-              <li>You represent and warrant that any clip you upload or submit is used strictly for lawful, personal, non-commercial identification and discovery purposes and does not infringe third-party rights.</li>
-              <li>You agree not to abuse the Service, circumvent daily scan limits, deploy automated bots or scrapers, reverse-engineer our software, or upload unlawful, abusive, or explicit content.</li>
-              <li>All software, user interface designs, branding, logos, and trademarks associated with ClipZam AI remain the exclusive intellectual property of ClipZam AI.</li>
-            </ul>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">3. AI Accuracy Disclaimer</h3>
-            <p>
-              ClipZam AI relies on automated artificial intelligence and third-party media catalog data to generate identifications. While we continuously improve matching performance, all results are provided on an <strong class="text-white">"as-is" and "as-available"</strong> basis without warranties or guarantees of 100% accuracy, completeness, or uninterrupted uptime.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">4. Subscriptions, Multi-Currency Payments &amp; Refunds</h3>
-            <ul class="list-disc pl-5 space-y-1.5">
-              <li>ClipZam AI provides both a limited Free tier and paid Pro passes/subscriptions (Day Pass, Weekly Pro, and Monthly Pro).</li>
-              <li>Payments are securely processed through <strong class="text-white">Paystack</strong>. Local and supported international debit/credit cards are accepted. Displayed local currency figures outside NGN are live estimates; final exchange rates and any foreign card charges are determined by your card issuer and payment processor.</li>
-              <li>Paid Pro access remains active for the purchased duration and automatically reverts to the Free tier upon expiration unless renewed. Recurring plans can be toggled off anytime prior to the next billing date.</li>
-              <li><strong class="text-white">Refund Policy:</strong> Because AI compute and digital quota resources are allocated immediately upon activation, payments are non-refundable once a paid pass has been activated and used, except where required by applicable law or in cases of verified duplicate billing.</li>
-            </ul>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">5. Limitation of Liability</h3>
-            <p>
-              To the maximum extent permitted by applicable law, ClipZam AI and its founder shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits, data, or goodwill arising from your use of or inability to use the Service.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">6. Governing Law &amp; Contact</h3>
-            <p>
-              These Terms &amp; Conditions are governed by and construed in accordance with the laws of the Federal Republic of Nigeria. For support, billing questions, or legal notices, contact us at <a href="mailto:officialclipzamai@gmail.com" class="text-sky-300 font-mono hover:underline">officialclipzamai@gmail.com</a>.
-            </p>
-          </div>
-        </div>
-
-        <!-- Privacy Policy Content -->
-        <div id="legalPrivacyBody" class="hidden space-y-4">
-          <div class="border-b border-white/[0.08] pb-3">
-            <h2 class="font-display font-extrabold text-xl text-white">Privacy Policy</h2>
-            <p class="font-mono text-[11px] text-slate-400 mt-1">Effective Date: December 2026 · ClipZam AI</p>
-          </div>
-
-          <p>
-            <strong class="text-white">ClipZam AI</strong> ("we," "our," or "us") respects your privacy and is committed to safeguarding your personal information. This Privacy Policy explains what data we collect, how we use it, and your rights when using ClipZam AI.
-          </p>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">1. Information We Collect</h3>
-            <ul class="list-disc pl-5 space-y-1.5">
-              <li><strong class="text-white">Submitted Media Clips &amp; Clues:</strong> Short video or audio clips (and optional text clues) you submit for scene identification.</li>
-              <li><strong class="text-white">Email &amp; Billing Records:</strong> Your email address when unlocking additional daily free scans or purchasing a Pro plan, along with transaction references used to verify your subscription status. <strong class="text-white">We never see or store your full debit/credit card numbers</strong>; card details are processed directly by Paystack under PCI-DSS security standards.</li>
-              <li><strong class="text-white">Technical &amp; Usage Data:</strong> Essential operational data such as daily scan counts, browser timezone/currency preference, and diagnostic error logs required to prevent abuse and keep the Service reliable.</li>
-            </ul>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">2. How We Use Your Information</h3>
-            <ul class="list-disc pl-5 space-y-1.5">
-              <li>Analyze submitted clips to identify matching movies, television shows, episodes, and watch availability.</li>
-              <li>Enforce daily scan limits, prevent automated abuse, and activate or renew paid Pro plans.</li>
-              <li>Respond to customer support requests and improve service reliability.</li>
-            </ul>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">3. Media Processing &amp; Third-Party Services</h3>
-            <p>
-              To deliver accurate identifications and secure payments, ClipZam AI relies on <strong class="text-white">Paystack</strong> for payment processing as well as trusted third-party AI analysis, media metadata, and cloud infrastructure providers. Submitted clips are transmitted securely over encrypted connections solely for automated identification and are <strong class="text-white">never</strong> sold, published, or used to build public user profiles.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">4. Data Retention &amp; Security</h3>
-            <p>
-              We retain minimal account and transaction records only for as long as necessary to operate the Service, verify active plans, and meet legal or accounting obligations. All data in transit is protected using HTTPS encryption and strict access controls.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">5. Your Privacy Rights</h3>
-            <p>
-              Depending on your jurisdiction (including under the Nigeria Data Protection Act and applicable international data protection laws), you may request access to, correction of, or deletion of your personal email and billing records by contacting <a href="mailto:officialclipzamai@gmail.com" class="text-sky-300 font-mono hover:underline">officialclipzamai@gmail.com</a>.
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="font-display font-bold text-sm sm:text-base text-white">6. Policy Updates &amp; Contact</h3>
-            <p>
-              We may update this Privacy Policy from time to time as ClipZam AI evolves. Continued use of the Service after any update constitutes acceptance of the revised policy. For privacy questions or data requests, email <a href="mailto:officialclipzamai@gmail.com" class="text-sky-300 font-mono hover:underline">officialclipzamai@gmail.com</a>.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -1499,97 +1273,6 @@ $('brandHomeLink').addEventListener('click', e => {
 });
 
 /* ============================================================================
- * Help & Legal Modals (Terms & Conditions / Privacy Policy)
- * ========================================================================== */
-function openHelpModal() {
-  $('helpModal').classList.remove('hidden');
-  $('helpModal').classList.add('flex');
-}
-function closeHelpModal() {
-  $('helpModal').classList.add('hidden');
-  $('helpModal').classList.remove('flex');
-}
-document.querySelectorAll('[data-open-help]').forEach(btn => {
-  btn.addEventListener('click', openHelpModal);
-});
-$('closeHelpBtn').addEventListener('click', closeHelpModal);
-$('helpModal').addEventListener('click', e => {
-  if (e.target === $('helpModal')) closeHelpModal();
-});
-$('copySupportEmailBtn').addEventListener('click', async () => {
-  const emailText = 'officialclipzamai@gmail.com';
-  let copied = false;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try {
-      await navigator.clipboard.writeText(emailText);
-      copied = true;
-    } catch (_) {}
-  }
-  if (!copied) {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = emailText;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    } catch (_) {}
-  }
-  const btn = $('copySupportEmailBtn');
-  btn.textContent = 'Copied!';
-  setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
-});
-
-function setLegalTab(tabName) {
-  const isPrivacy = tabName === 'privacy';
-  $('legalTermsBody').classList.toggle('hidden', isPrivacy);
-  $('legalPrivacyBody').classList.toggle('hidden', !isPrivacy);
-  $('legalContentScroll').scrollTop = 0;
-
-  document.querySelectorAll('.legal-tab-btn').forEach(btn => {
-    const active = btn.dataset.legalTab === (isPrivacy ? 'privacy' : 'terms');
-    btn.className = active
-      ? 'legal-tab-btn px-3 py-1.5 rounded-lg text-xs font-display font-bold text-white bg-sky-500/20 border border-sky-400/40 cursor-pointer'
-      : 'legal-tab-btn px-3 py-1.5 rounded-lg text-xs font-display font-bold text-slate-300 hover:text-white bg-elevated border border-white/[0.08] cursor-pointer';
-  });
-}
-
-function openLegalModal(tabName = 'terms') {
-  closeHelpModal();
-  closePlanModal();
-  setLegalTab(tabName);
-  $('legalModal').classList.remove('hidden');
-  $('legalModal').classList.add('flex');
-}
-function closeLegalModal() {
-  $('legalModal').classList.add('hidden');
-  $('legalModal').classList.remove('flex');
-}
-document.querySelectorAll('[data-open-legal]').forEach(btn => {
-  btn.addEventListener('click', () => openLegalModal(btn.dataset.openLegal));
-});
-document.querySelectorAll('.legal-tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => setLegalTab(btn.dataset.legalTab));
-});
-$('closeLegalBtn').addEventListener('click', closeLegalModal);
-$('legalModal').addEventListener('click', e => {
-  if (e.target === $('legalModal')) closeLegalModal();
-});
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    closeResultModal();
-    closePlanModal();
-    closeHelpModal();
-    closeLegalModal();
-    closeTrailer();
-  }
-});
-
-/* ============================================================================
  * Result Modal (No-Scroll Instant Overlay)
  * ========================================================================== */
 function openResultModal() {
@@ -1978,13 +1661,20 @@ function resetWorkspace() {
   trimStart = 0;
   fileInput.value = '';
   if (clueInput) clueInput.value = '';
+  stopProgress();
   preview.pause();
+  if (preview.dataset.objectUrl) {
+    try { URL.revokeObjectURL(preview.dataset.objectUrl); } catch (_) {}
+    delete preview.dataset.objectUrl;
+  }
   preview.removeAttribute('src');
   preview.hidden = true;
   previewStage.classList.add('hidden');
   trimBox.classList.add('hidden');
   drop.classList.remove('hidden');
   go.disabled = true;
+  fileDurationLabel.textContent = 'Ready';
+  fileDurationLabel.className = 'text-emerald-400';
   goLabel.textContent = 'Identify Clip';
   hideNote();
   updateFreeEmailGateUI();
@@ -2021,7 +1711,12 @@ function pick(file) {
   fileDurationLabel.textContent = 'Checking duration...';
   fileDurationLabel.className = 'text-slate-400';
 
-  preview.src = URL.createObjectURL(file);
+  if (preview.dataset.objectUrl) {
+    try { URL.revokeObjectURL(preview.dataset.objectUrl); } catch (_) {}
+  }
+  const objUrl = URL.createObjectURL(file);
+  preview.dataset.objectUrl = objUrl;
+  preview.src = objUrl;
   preview.hidden = false;
 
   preview.onloadedmetadata = () => {
@@ -2112,9 +1807,19 @@ async function extract15sSegment(videoEl, startSec) {
       reject(new Error(msg));
     };
 
+    const cleanupStream = () => {
+      try {
+        stream.getTracks().forEach(t => t.stop());
+      } catch (_) {}
+    };
+
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-    recorder.onerror = () => finishReject('Could not extract 15s segment.');
+    recorder.onerror = () => {
+      cleanupStream();
+      finishReject('Could not extract 15s segment.');
+    };
     recorder.onstop = () => {
+      cleanupStream();
       if (settled) return;
       settled = true;
       if (stopTimer) clearTimeout(stopTimer);
