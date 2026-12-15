@@ -58,14 +58,14 @@ async function callGemini(apiKey, modelOrList, body) {
 
       if (res.status === 429) {
         lastError = new Error(
-          "The AI quota is used up for now. Please try again later."
+          "High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again."
         );
         break;
       }
 
       if (res.status === 503) {
         lastError = new Error(
-          `Gemini 503 (${model}): This model is currently experiencing high demand.`
+          `Gemini 503 (${model}): High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.`
         );
         if (attempt <= maxRetriesPerModel) {
           await new Promise((r) => setTimeout(r, 400));
@@ -89,7 +89,7 @@ async function callGemini(apiKey, modelOrList, body) {
     }
   }
 
-  throw lastError || new Error("All Gemini models are currently busy. Please try again.");
+  throw lastError || new Error("High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.");
 }
 
 async function verifyWithWebSearch(apiKey, model, guessObj, clue) {
