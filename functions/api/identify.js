@@ -6,6 +6,7 @@ import {
 } from "./_sub.js";
 
 const IMG = "https://image.tmdb.org/t/p/w500";
+const MAX_CLIP_BYTES = 20 * 1024 * 1024; // 20 MiB decoded limit
 const MIME_FIX = {
   "video/mov": "video/quicktime",
   "audio/mpeg": "audio/mp3",
@@ -13,6 +14,16 @@ const MIME_FIX = {
   "audio/mp4": "audio/aac",
   "audio/x-wav": "audio/wav",
 };
+
+class UserFacingError extends Error {
+  constructor(message, status = 500, code = undefined) {
+    super(message);
+    this.name = "UserFacingError";
+    this.status = status;
+    this.code = code;
+    this.isUserFacing = true;
+  }
+}
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -34,7 +45,13 @@ function parseJSON(text) {
   return null;
 }
 
-async function callGemini(apiKey, modelOrList, body) {
+function getDecodedBase64Size(base64Str) {
+  const clean = base64Str.replace(/\s+/g, "");
+  const padding = clean.endsWith("==") ? 2 : clean.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+}
+
+async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
   const models = Array.isArray(modelOrList)
     ? modelOrList.filter(Boolean)
     : [modelOrList].filter(Boolean);
@@ -47,59 +64,124 @@ async function callGemini(apiKey, modelOrList, body) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     for (let attempt = 1; attempt <= 1 + maxRetriesPerModel; attempt++) {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: payload,
-      });
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: payload,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
 
-      if (res.status === 429) {
-        lastError = new Error(
-          "High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again."
-        );
-        break;
-      }
-
-      if (res.status === 503) {
-        lastError = new Error(
-          `Gemini 503 (${model}): High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.`
-        );
-        if (attempt <= maxRetriesPerModel) {
-          await new Promise((r) => setTimeout(r, 400));
-          continue;
+        if (res.status === 429) {
+          console.error(`Gemini 429 (${model}) attempt ${attempt}`);
+          lastError = new UserFacingError(
+            "High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.",
+            429,
+            "RATE_LIMITED"
+          );
+          break;
         }
+
+        if (res.status === 503) {
+          console.error(`Gemini 503 (${model}) attempt ${attempt}`);
+          lastError = new UserFacingError(
+            "High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.",
+            503,
+            "SERVICE_BUSY"
+          );
+          if (attempt <= maxRetriesPerModel) {
+            await new Promise((r) => setTimeout(r, 400));
+            continue;
+          }
+          break;
+        }
+
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => "");
+          console.error(
+            `Gemini ${res.status} (${model}) attempt ${attempt}: ${errBody.slice(0, 300)}`
+          );
+
+          if ([500, 502, 504, 524].includes(res.status)) {
+            lastError = new UserFacingError(
+              "Our scanner is temporarily busy right now. Please try again in a few seconds.",
+              504,
+              "UPSTREAM_TIMEOUT"
+            );
+            break;
+          }
+
+          if (res.status === 400 || res.status === 404) {
+            lastError = new UserFacingError(
+              "Could not analyze this clip right now. Please try a different clip or format (MP4 recommended).",
+              502,
+              "CLIP_UNREADABLE"
+            );
+            break;
+          }
+
+          throw new UserFacingError(
+            "Could not analyze this clip right now. Please try again in a few seconds.",
+            502,
+            "SCAN_FAILED"
+          );
+        }
+
+        const json = await res.json();
+        const parts = json?.candidates?.[0]?.content?.parts || [];
+        return parts.map((p) => p.text || "").join("");
+      } catch (err) {
+        if (err?.isUserFacing) {
+          throw err;
+        }
+        if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+          console.error(`Gemini timeout (${model}): exceeded ${timeoutMs}ms`);
+          lastError = new UserFacingError(
+            "The scan took too long on this clip. Please try a shorter or clearer 15-second clip and tap Analyze again.",
+            504,
+            "SCAN_TIMEOUT"
+          );
+          break;
+        }
+        console.error(
+          `Gemini network/error (${model}): ${err?.message || String(err)}`
+        );
+        lastError = new UserFacingError(
+          "Connection interrupted while scanning this clip. Please check your network and try again.",
+          502,
+          "NETWORK_ERROR"
+        );
         break;
       }
-
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => "");
-        lastError = new Error(
-          `Gemini ${res.status} (${model}): ${errBody.slice(0, 220)}`
-        );
-        if (res.status === 404 || res.status === 400) break;
-        throw lastError;
-      }
-
-      const json = await res.json();
-      const parts = json?.candidates?.[0]?.content?.parts || [];
-      return parts.map((p) => p.text || "").join("");
     }
   }
 
-  throw lastError || new Error("High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.");
+  throw (
+    lastError ||
+    new UserFacingError(
+      "High traffic right now on ClipZam AI scanner. Please wait 15 seconds and tap Analyze again.",
+      503,
+      "SERVICE_BUSY"
+    )
+  );
 }
 
-async function verifyWithWebSearch(apiKey, model, guessObj, clue) {
+async function verifyWithWebSearch(apiKey, modelOrList, guessObj, clue) {
   const lines = (guessObj.dialogue || []).map((l) => `"${l}"`).join(" / ");
   const prompt = `A short video clip contains these spoken lines: ${lines}. ${clue ? `User clues: ${clue}. ` : ""}Initial visual/audio match: ${guessObj.title ? `${guessObj.title} (${guessObj.type || "movie"})` : "unknown"}. Use web search to confirm the exact movie or TV episode. Reply with ONLY JSON: {"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1}. Do not guess; if unsure, return null.`;
 
-  const rawText = await callGemini(apiKey, model, {
-    contents: [{ parts: [{ text: prompt }] }],
-    tools: [{ google_search: {} }],
-  });
+  const rawText = await callGemini(
+    apiKey,
+    modelOrList,
+    {
+      contents: [{ parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }],
+    },
+    15000
+  );
 
   const verified = parseJSON(rawText);
   if (!verified || !verified.title) return guessObj;
@@ -298,7 +380,47 @@ export async function onRequestPost(context) {
       );
     }
 
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return jsonResponse(
+        { error: "Could not read your request. Please try uploading the clip again." },
+        400
+      );
+    }
+
+    // Strip any accidental "data:video/mp4;base64," prefix before validation
+    let mediaBase64 = body?.mediaBase64;
+    if (typeof mediaBase64 === "string") {
+      if (mediaBase64.includes(",")) {
+        mediaBase64 = mediaBase64.split(",")[1];
+      }
+      mediaBase64 = mediaBase64.trim();
+    }
+
+    const clue = typeof body?.clue === "string" ? body.clue.trim() : "";
+
+    if (typeof mediaBase64 !== "string" || !mediaBase64) {
+      return jsonResponse(
+        { error: "No clip data received. Please select a video clip and try again." },
+        400
+      );
+    }
+
+    // Validate clip size BEFORE deducting a daily scan or sending to Gemini
+    const approxBytes = getDecodedBase64Size(mediaBase64);
+    if (approxBytes > MAX_CLIP_BYTES) {
+      return jsonResponse(
+        {
+          error:
+            "Clip is too large. Please upload or trim a smaller 15-second clip (under 20 MB).",
+          code: "CLIP_TOO_LARGE",
+        },
+        413
+      );
+    }
+
     const email =
       normalizeEmail(body?.email) ||
       normalizeEmail(request.headers.get("x-user-email") || "");
@@ -321,18 +443,6 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Strip any accidental "data:video/mp4;base64," prefix if frontend included it
-    let mediaBase64 = body?.mediaBase64;
-    if (typeof mediaBase64 === "string" && mediaBase64.includes(",")) {
-      mediaBase64 = mediaBase64.split(",")[1];
-    }
-
-    const clue = typeof body?.clue === "string" ? body.clue.trim() : "";
-
-    if (!mediaBase64) {
-      return jsonResponse({ error: "No clip data received." }, 400);
-    }
-
     const rawMime = String(body?.mimeType || "video/mp4").split(";")[0].trim();
     const mimeType = MIME_FIX[rawMime] || rawMime;
 
@@ -351,20 +461,27 @@ If you cannot confidently recognize the movie or show, set title to null and con
       ? `${basePrompt}\nAdditional user clues: ${clue}`
       : basePrompt;
 
-    const rawGeminiText = await callGemini(apiKey, modelCandidates, {
-      contents: [
-        {
-          parts: [
-            { inline_data: { mime_type: mimeType, data: mediaBase64 } },
-            { text: fullPrompt },
-          ],
+    const rawGeminiText = await callGemini(
+      apiKey,
+      modelCandidates,
+      {
+        contents: [
+          {
+            parts: [
+              { inline_data: { mime_type: mimeType, data: mediaBase64 } },
+              { text: fullPrompt },
+            ],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          thinkingConfig: {
+            thinkingLevel: "LOW",
+          },
         },
-      ],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.1,
       },
-    });
+      30000
+    );
 
     let guessObj = parseJSON(rawGeminiText);
     if (!guessObj) {
@@ -382,7 +499,7 @@ If you cannot confidently recognize the movie or show, set title to null and con
       try {
         guessObj = await verifyWithWebSearch(
           apiKey,
-          modelCandidates[0],
+          modelCandidates,
           guessObj,
           clue
         );
@@ -399,8 +516,18 @@ If you cannot confidently recognize the movie or show, set title to null and con
       200
     );
   } catch (err) {
+    if (err?.isUserFacing) {
+      return jsonResponse(
+        {
+          error: err.message,
+          ...(err.code ? { code: err.code } : {}),
+        },
+        err.status || 500
+      );
+    }
+    console.error("Unexpected identify error:", err?.stack || err?.message || err);
     return jsonResponse(
-      { error: err?.message || "Identification failed." },
+      { error: "Something went wrong while scanning this clip. Please try again." },
       500
     );
   }
