@@ -7,6 +7,7 @@ import {
 
 const IMG = "https://image.tmdb.org/t/p/w500";
 const MAX_CLIP_BYTES = 20 * 1024 * 1024; // 20 MiB decoded limit
+const TOTAL_REQUEST_BUDGET_MS = 105000; // Illustrative total cap across retries + verification
 const MIME_FIX = {
   "video/mov": "video/quicktime",
   "audio/mpeg": "audio/mp3",
@@ -33,13 +34,20 @@ function jsonResponse(data, status = 200) {
 }
 
 function parseJSON(text) {
+  if (typeof text !== "string" || !text.trim()) return null;
   try {
-    return JSON.parse(text);
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
+    }
   } catch (_) {}
-  const match = (text || "").match(/\{[\s\S]*\}/);
+  const match = text.match(/\{[\s\S]*\}/);
   if (match) {
     try {
-      return JSON.parse(match[0]);
+      const parsed = JSON.parse(match[0]);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
     } catch (_) {}
   }
   return null;
@@ -51,7 +59,32 @@ function getDecodedBase64Size(base64Str) {
   return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
 }
 
-async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
+function clampConfidence(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  if (num > 1 && num <= 100) {
+    return Math.max(0, Math.min(1, num / 100));
+  }
+  return Math.max(0, Math.min(1, num));
+}
+
+function normalizeTitle(title) {
+  return typeof title === "string"
+    ? title
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+    : "";
+}
+
+async function callGemini(
+  apiKey,
+  modelOrList,
+  body,
+  timeoutMs = 45000,
+  deadline = 0
+) {
   const models = Array.isArray(modelOrList)
     ? modelOrList.filter(Boolean)
     : [modelOrList].filter(Boolean);
@@ -61,9 +94,35 @@ async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
   let lastError = null;
 
   for (const model of models) {
+    if (deadline > 0 && deadline - Date.now() < 4000) {
+      if (!lastError) {
+        lastError = new UserFacingError(
+          "The scan took too long on this clip. Please try a shorter or clearer 15-second clip and tap Analyze again.",
+          504,
+          "SCAN_TIMEOUT"
+        );
+      }
+      break;
+    }
+
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     for (let attempt = 1; attempt <= 1 + maxRetriesPerModel; attempt++) {
+      const remaining = deadline > 0 ? deadline - Date.now() : timeoutMs;
+      if (deadline > 0 && remaining < 4000) {
+        if (!lastError) {
+          lastError = new UserFacingError(
+            "The scan took too long on this clip. Please try a shorter or clearer 15-second clip and tap Analyze again.",
+            504,
+            "SCAN_TIMEOUT"
+          );
+        }
+        break;
+      }
+
+      const effectiveTimeout =
+        deadline > 0 ? Math.min(timeoutMs, remaining) : timeoutMs;
+
       try {
         const res = await fetch(endpoint, {
           method: "POST",
@@ -72,7 +131,7 @@ async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
             "x-goog-api-key": apiKey,
           },
           body: payload,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(effectiveTimeout),
         });
 
         if (res.status === 429) {
@@ -92,7 +151,10 @@ async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
             503,
             "SERVICE_BUSY"
           );
-          if (attempt <= maxRetriesPerModel) {
+          if (
+            attempt <= maxRetriesPerModel &&
+            (!deadline || deadline - Date.now() > 6000)
+          ) {
             await new Promise((r) => setTimeout(r, 400));
             continue;
           }
@@ -132,13 +194,36 @@ async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
 
         const json = await res.json();
         const parts = json?.candidates?.[0]?.content?.parts || [];
-        return parts.map((p) => p.text || "").join("");
+        const text = parts
+          .filter((p) => !p?.thought)
+          .map((p) => (typeof p?.text === "string" ? p.text : ""))
+          .join("")
+          .trim();
+
+        if (!text) {
+          const finishReason =
+            json?.candidates?.[0]?.finishReason || "unknown";
+          const blockReason = json?.promptFeedback?.blockReason || "none";
+          console.error(
+            `Gemini empty response (${model}) finishReason=${finishReason} blockReason=${blockReason}`
+          );
+          lastError = new UserFacingError(
+            "Could not analyze this clip right now. Please try a different or clearer clip.",
+            502,
+            "EMPTY_RESPONSE"
+          );
+          break;
+        }
+
+        return text;
       } catch (err) {
         if (err?.isUserFacing) {
           throw err;
         }
         if (err?.name === "TimeoutError" || err?.name === "AbortError") {
-          console.error(`Gemini timeout (${model}): exceeded ${timeoutMs}ms`);
+          console.error(
+            `Gemini timeout (${model}): exceeded ${effectiveTimeout}ms`
+          );
           lastError = new UserFacingError(
             "The scan took too long on this clip. Please try a shorter or clearer 15-second clip and tap Analyze again.",
             504,
@@ -169,9 +254,50 @@ async function callGemini(apiKey, modelOrList, body, timeoutMs = 30000) {
   );
 }
 
-async function verifyWithWebSearch(apiKey, modelOrList, guessObj, clue) {
-  const lines = (guessObj.dialogue || []).map((l) => `"${l}"`).join(" / ");
-  const prompt = `A short video clip contains these spoken lines: ${lines}. ${clue ? `User clues: ${clue}. ` : ""}Initial visual/audio match: ${guessObj.title ? `${guessObj.title} (${guessObj.type || "movie"})` : "unknown"}. Use web search to confirm the exact movie or TV episode. Reply with ONLY JSON: {"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1}. Do not guess; if unsure, return null.`;
+async function verifyWithWebSearch(
+  apiKey,
+  modelOrList,
+  guessObj,
+  clue,
+  deadline = 0
+) {
+  const lines = (Array.isArray(guessObj.dialogue) ? guessObj.dialogue : [])
+    .filter((l) => typeof l === "string" && l.trim())
+    .map((l) => `"${l.trim()}"`)
+    .join(" / ");
+
+  const characters = (
+    Array.isArray(guessObj.characters) ? guessObj.characters : []
+  )
+    .filter((c) => typeof c === "string" && c.trim())
+    .join(", ");
+
+  const sceneContext =
+    typeof guessObj.scene_context === "string"
+      ? guessObj.scene_context.trim()
+      : "";
+
+  const evidence =
+    typeof guessObj.evidence === "string" ? guessObj.evidence.trim() : "";
+
+  const initialGuess = guessObj.title
+    ? `${guessObj.title}${guessObj.year ? ` (${guessObj.year})` : ""} [${guessObj.type || "movie"}${guessObj.season ? ` S${guessObj.season}` : ""}${guessObj.episode ? `E${guessObj.episode}` : ""}]`
+    : "unknown";
+
+  const prompt = `A short video clip was analyzed with these clues:
+- Initial guess: ${initialGuess}
+- Spoken lines: ${lines || "none"}
+- Actors/characters detected: ${characters || "none"}
+- Scene description: ${sceneContext || "none"}
+- Initial evidence: ${evidence || "none"}
+- User clues: ${clue || "none"}
+
+Use Google Search to verify whether the detected actor(s)/character(s), spoken lines, and exact scene actually belong to the initial guess (including the exact season and episode for TV series). Do NOT assume the initial guess is correct—if it is a comedy sketch show, viral skit, or different movie/series, return the real official show or movie title.
+
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"initial_match_confirmed":true or false,"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1}
+
+Do not guess; if you cannot verify a match, return null for title and set initial_match_confirmed to false.`;
 
   const rawText = await callGemini(
     apiKey,
@@ -179,38 +305,70 @@ async function verifyWithWebSearch(apiKey, modelOrList, guessObj, clue) {
     {
       contents: [{ parts: [{ text: prompt }] }],
       tools: [{ google_search: {} }],
+      generationConfig: {
+        thinkingConfig: {
+          thinkingLevel: "MEDIUM",
+        },
+      },
     },
-    15000
+    35000,
+    deadline
   );
 
   const verified = parseJSON(rawText);
-  if (!verified || !verified.title) return guessObj;
+  if (!verified) return guessObj;
+
+  const hasVerifiedTitle =
+    typeof verified.title === "string" && verified.title.trim().length > 0;
+  const verifiedConf =
+    verified.confidence !== undefined && verified.confidence !== null
+      ? clampConfidence(verified.confidence)
+      : null;
 
   const sameTitle =
-    guessObj.title &&
-    verified.title.toLowerCase() === guessObj.title.toLowerCase();
+    Boolean(guessObj.title) &&
+    hasVerifiedTitle &&
+    normalizeTitle(verified.title) === normalizeTitle(guessObj.title);
 
   if (sameTitle) {
     return {
       ...guessObj,
+      year: verified.year ?? guessObj.year,
+      type: verified.type || guessObj.type,
       season: verified.season ?? guessObj.season,
       episode: verified.episode ?? guessObj.episode,
-      confidence: Math.max(guessObj.confidence || 0, verified.confidence || 0),
+      confidence:
+        verifiedConf !== null
+          ? verifiedConf
+          : clampConfidence(guessObj.confidence),
       evidence: `${guessObj.evidence || ""} Confirmed by web search.`.trim(),
     };
   }
 
-  // Only replace if video failed to find a title, or web search is near-certain (>= 0.85)
-  if (!guessObj.title || (verified.confidence || 0) >= 0.85) {
+  if (
+    hasVerifiedTitle &&
+    (!guessObj.title ||
+      verified.initial_match_confirmed === false ||
+      (verifiedConf !== null && verifiedConf >= 0.7))
+  ) {
     return {
       ...guessObj,
-      title: verified.title,
-      year: verified.year ?? guessObj.year,
+      title: verified.title.trim(),
+      year: verified.year ?? null,
       type: verified.type || guessObj.type,
-      season: verified.season,
-      episode: verified.episode,
-      confidence: verified.confidence,
-      evidence: "Found by matching spoken dialogue.",
+      season: verified.season ?? null,
+      episode: verified.episode ?? null,
+      confidence: verifiedConf !== null ? verifiedConf : 0.7,
+      evidence: `Verified by web search from actors, scene, and dialogue.${sceneContext ? ` (${sceneContext})` : ""}`,
+    };
+  }
+
+  if (verified.initial_match_confirmed === false && !hasVerifiedTitle) {
+    return {
+      ...guessObj,
+      confidence: Math.min(clampConfidence(guessObj.confidence), 0.35),
+      evidence:
+        `${guessObj.evidence || ""} Could not confirm this match with web search.`.trim(),
     };
   }
 
@@ -219,13 +377,18 @@ async function verifyWithWebSearch(apiKey, modelOrList, guessObj, clue) {
 
 async function callTmdb(token, path, params = {}) {
   const qs = new URLSearchParams(params).toString();
-  const res = await fetch(
-    `https://api.themoviedb.org/3${path}${qs ? `?${qs}` : ""}`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-    }
-  );
-  return res.ok ? res.json() : null;
+  try {
+    const res = await fetch(
+      `https://api.themoviedb.org/3${path}${qs ? `?${qs}` : ""}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    return res.ok ? res.json() : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 function toCard(item) {
@@ -239,7 +402,7 @@ function toCard(item) {
 async function enrichWithTmdb(token, guessObj) {
   const result = {
     identified: !!guessObj.title,
-    confidence: guessObj.confidence || 0,
+    confidence: clampConfidence(guessObj.confidence),
     evidence: guessObj.evidence,
     scene_context: guessObj.scene_context,
     characters: Array.isArray(guessObj.characters)
@@ -254,7 +417,7 @@ async function enrichWithTmdb(token, guessObj) {
 
   if (!guessObj.title) return result;
 
-  const kind = guessObj.type === "tv" ? "tv" : "movie";
+  let kind = guessObj.type === "tv" ? "tv" : "movie";
   Object.assign(result, {
     title: guessObj.title,
     type: kind,
@@ -268,20 +431,31 @@ async function enrichWithTmdb(token, guessObj) {
   }
 
   try {
-    const searchParams = { query: guessObj.title };
-    if (guessObj.year) {
-      searchParams[kind === "movie" ? "year" : "first_air_date_year"] =
-        guessObj.year;
+    const searchWithKind = async (targetKind) => {
+      const searchParams = { query: guessObj.title };
+      if (guessObj.year) {
+        searchParams[targetKind === "movie" ? "year" : "first_air_date_year"] =
+          guessObj.year;
+      }
+      let res = await callTmdb(token, `/search/${targetKind}`, searchParams);
+      if (!res?.results?.length) {
+        res = await callTmdb(token, `/search/${targetKind}`, {
+          query: guessObj.title,
+        });
+      }
+      return res?.results?.[0] || null;
+    };
+
+    let hit = await searchWithKind(kind);
+    if (!hit) {
+      const otherKind = kind === "movie" ? "tv" : "movie";
+      hit = await searchWithKind(otherKind);
+      if (hit) {
+        kind = otherKind;
+        result.type = kind;
+      }
     }
 
-    let found = await callTmdb(token, `/search/${kind}`, searchParams);
-    if (!found?.results?.length) {
-      found = await callTmdb(token, `/search/${kind}`, {
-        query: guessObj.title,
-      });
-    }
-
-    const hit = found?.results?.[0];
     if (!hit) {
       result.similar = fallbackSimilar;
       return result;
@@ -299,12 +473,18 @@ async function enrichWithTmdb(token, guessObj) {
       tmdb_url: `https://www.themoviedb.org/${kind}/${hit.id}`,
     });
 
+    const seasonNum = Number(guessObj.season);
+    const episodeNum = Number(guessObj.episode);
+    const validEpisode =
+      kind === "tv" &&
+      Number.isInteger(seasonNum) &&
+      seasonNum > 0 &&
+      Number.isInteger(episodeNum) &&
+      episodeNum > 0;
+
     const [ep, sim, providers, videos] = await Promise.all([
-      kind === "tv" && guessObj.season && guessObj.episode
-        ? callTmdb(
-            token,
-            `/tv/${hit.id}/season/${guessObj.season}/episode/${guessObj.episode}`
-          )
+      validEpisode
+        ? callTmdb(token, `/tv/${hit.id}/season/${seasonNum}/episode/${episodeNum}`)
         : Promise.resolve(null),
       callTmdb(token, `/${kind}/${hit.id}/recommendations`),
       callTmdb(token, `/${kind}/${hit.id}/watch/providers`),
@@ -358,6 +538,7 @@ async function enrichWithTmdb(token, guessObj) {
 
 export async function onRequestPost(context) {
   try {
+    const deadline = Date.now() + TOTAL_REQUEST_BUDGET_MS;
     const { request, env } = context;
     const apiKey = env.GEMINI_API_KEY;
     const tmdbToken = env.TMDB_TOKEN;
@@ -385,7 +566,10 @@ export async function onRequestPost(context) {
       body = await request.json();
     } catch (_) {
       return jsonResponse(
-        { error: "Could not read your request. Please try uploading the clip again." },
+        {
+          error:
+            "Could not read your request. Please try uploading the clip again.",
+        },
         400
       );
     }
@@ -403,7 +587,10 @@ export async function onRequestPost(context) {
 
     if (typeof mediaBase64 !== "string" || !mediaBase64) {
       return jsonResponse(
-        { error: "No clip data received. Please select a video clip and try again." },
+        {
+          error:
+            "No clip data received. Please select a video clip and try again.",
+        },
         400
       );
     }
@@ -452,6 +639,8 @@ Analyze:
 2. Exact spoken dialogue, accents, and background soundtrack/score.
 3. Costumes, props, CGI style, color grading, subtitles/watermarks, and set locations.
 
+Before outputting a title, double-check that every recognized actor actually appears in that exact movie, TV series, or sketch show and that the scene matches its real plot. Never report high confidence for an unverified guess.
+
 Return ONLY valid JSON:
 {"title":"official English title or null","year":2010 or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1,"evidence":"one short sentence citing the actor, scene, or dialogue","scene_context":"short 3-6 word scene description","characters":["up to 3 characters or actors"],"dialogue":["up to 3 exact spoken lines"],"similar":["up to 5 similar titles"]}
 
@@ -476,11 +665,12 @@ If you cannot confidently recognize the movie or show, set title to null and con
         generationConfig: {
           responseMimeType: "application/json",
           thinkingConfig: {
-            thinkingLevel: "LOW",
+            thinkingLevel: "MEDIUM",
           },
         },
       },
-      30000
+      45000,
+      deadline
     );
 
     let guessObj = parseJSON(rawGeminiText);
@@ -491,19 +681,30 @@ If you cannot confidently recognize the movie or show, set title to null and con
       );
     }
 
-    if (
-      Array.isArray(guessObj.dialogue) &&
-      guessObj.dialogue.length &&
-      (!guessObj.title || (guessObj.confidence || 0) < 0.7)
-    ) {
+    guessObj.confidence = clampConfidence(guessObj.confidence);
+
+    const hasSearchClues = Boolean(
+      (Array.isArray(guessObj.dialogue) &&
+        guessObj.dialogue.some((l) => typeof l === "string" && l.trim())) ||
+        (Array.isArray(guessObj.characters) &&
+          guessObj.characters.some((c) => typeof c === "string" && c.trim())) ||
+        (typeof guessObj.scene_context === "string" &&
+          guessObj.scene_context.trim()) ||
+        clue
+    );
+
+    if (hasSearchClues && deadline - Date.now() >= 10000) {
       try {
         guessObj = await verifyWithWebSearch(
           apiKey,
           modelCandidates,
           guessObj,
-          clue
+          clue,
+          deadline
         );
-      } catch (_) {}
+      } catch (err) {
+        console.error("Web verification skipped:", err?.message || err);
+      }
     }
 
     const enriched = await enrichWithTmdb(tmdbToken, guessObj);
@@ -525,9 +726,15 @@ If you cannot confidently recognize the movie or show, set title to null and con
         err.status || 500
       );
     }
-    console.error("Unexpected identify error:", err?.stack || err?.message || err);
+    console.error(
+      "Unexpected identify error:",
+      err?.stack || err?.message || err
+    );
     return jsonResponse(
-      { error: "Something went wrong while scanning this clip. Please try again." },
+      {
+        error:
+          "Something went wrong while scanning this clip. Please try again.",
+      },
       500
     );
   }
