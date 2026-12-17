@@ -1,5 +1,16 @@
 import { getLimits, jsonResponse, normalizeEmail } from "../_sub.js";
 
+const PLANS = {
+  day: { tier: "day", usd: 1.5, durationDays: 1, fallbackNgn: 2320 },
+  weekly: { tier: "weekly", usd: 2.5, durationDays: 7, fallbackNgn: 3880 },
+  monthly: { tier: "monthly", usd: 3.5, durationDays: 30, fallbackNgn: 5430 },
+};
+
+function resolvePlan(tierInput) {
+  const key = typeof tierInput === "string" ? tierInput.trim().toLowerCase() : "";
+  return PLANS[key] || PLANS.monthly;
+}
+
 export async function onRequestPost(context) {
   try {
     const { request, env } = context;
@@ -16,8 +27,19 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: "Please enter a valid email address." }, 400);
     }
 
+    const plan = resolvePlan(body?.tier);
     const { proMonthlyNgn } = getLimits(env);
-    const amountKobo = Math.round(proMonthlyNgn * 100);
+    const parsedNgn = Number(body?.amountNgn);
+    const minNgn = plan.tier === "monthly" ? Math.min(proMonthlyNgn, plan.fallbackNgn) : plan.fallbackNgn;
+    const amountNgn =
+      Number.isFinite(parsedNgn) && parsedNgn >= minNgn
+        ? Math.round(parsedNgn)
+        : plan.tier === "monthly"
+          ? proMonthlyNgn
+          : plan.fallbackNgn;
+
+    const amountKobo = Math.round(amountNgn * 100);
+    const autoRenew = plan.tier === "day" ? false : Boolean(body?.autoRenew);
     const origin = new URL(request.url).origin;
     const callbackUrl =
       typeof body?.callbackUrl === "string" && body.callbackUrl.startsWith("https://")
@@ -37,8 +59,12 @@ export async function onRequestPost(context) {
         callback_url: callbackUrl,
         metadata: {
           app: "ClipZam",
-          plan: "pro_monthly",
-          duration_days: 30,
+          plan: `pro_${plan.tier}`,
+          tier: plan.tier,
+          duration_days: plan.durationDays,
+          auto_renew: autoRenew,
+          amount_usd: plan.usd,
+          amount_ngn: amountNgn,
           email,
         },
       }),
@@ -58,8 +84,11 @@ export async function onRequestPost(context) {
       reference: data.data.reference,
       access_code: data.data.access_code,
       authorization_url: data.data.authorization_url,
-      amount_ngn: proMonthlyNgn,
-      duration_days: 30,
+      tier: plan.tier,
+      amount_ngn: amountNgn,
+      amount_usd: plan.usd,
+      duration_days: plan.durationDays,
+      auto_renew: autoRenew,
     });
   } catch (err) {
     return jsonResponse({ error: err?.message || "Payment initialization failed." }, 500);
