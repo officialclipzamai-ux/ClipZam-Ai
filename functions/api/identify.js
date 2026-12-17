@@ -292,7 +292,7 @@ async function verifyWithWebSearch(
 - Initial evidence: ${evidence || "none"}
 - User clues: ${clue || "none"}
 
-Use Google Search to verify whether the detected actor(s)/character(s), spoken lines, and exact scene actually belong to the initial guess (including the exact season and episode for TV series). Do NOT assume the initial guess is correct—if it is a comedy sketch show, viral skit, or different movie/series, return the real official show or movie title.
+Use Google Search to verify whether the detected actor(s)/character(s), spoken lines, and exact scene actually belong to the initial guess (including movies, TV episodes, comedy sketches, or Nollywood / Nigerian YouTube & streaming releases). Do NOT assume the initial guess is correct—if it is a comedy sketch show, viral skit, Nollywood film, or different movie/series, return the real official title.
 
 Reply with ONLY valid JSON (no markdown fences, no extra text):
 {"initial_match_confirmed":true or false,"title":"official English title or null","year":number or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1}
@@ -431,6 +431,20 @@ async function enrichWithTmdb(token, guessObj) {
   }
 
   try {
+    const isGoodTmdbMatch = (candidateTitle, candidateHit) => {
+      const guessNorm = normalizeTitle(candidateTitle);
+      const hitNorm = normalizeTitle(candidateHit?.title || candidateHit?.name || "");
+      if (!guessNorm || !hitNorm) return false;
+      if (guessNorm === hitNorm) return true;
+
+      const guessWords = guessNorm.split(" ").filter((w) => w.length > 2);
+      const hitWords = new Set(hitNorm.split(" ").filter((w) => w.length > 2));
+      if (!guessWords.length) return false;
+
+      const matchedWords = guessWords.filter((w) => hitWords.has(w)).length;
+      return matchedWords / guessWords.length >= 0.7;
+    };
+
     const searchWithKind = async (targetKind) => {
       const searchParams = { query: guessObj.title };
       if (guessObj.year) {
@@ -443,7 +457,8 @@ async function enrichWithTmdb(token, guessObj) {
           query: guessObj.title,
         });
       }
-      return res?.results?.[0] || null;
+      const candidates = Array.isArray(res?.results) ? res.results : [];
+      return candidates.find((item) => isGoodTmdbMatch(guessObj.title, item)) || null;
     };
 
     let hit = await searchWithKind(kind);
@@ -639,7 +654,7 @@ Analyze:
 2. Exact spoken dialogue, accents, and background soundtrack/score.
 3. Costumes, props, CGI style, color grading, subtitles/watermarks, and set locations.
 
-Before outputting a title, double-check that every recognized actor actually appears in that exact movie, TV series, or sketch show and that the scene matches its real plot. Never report high confidence for an unverified guess.
+Include movies, TV series, comedy sketches, and Nollywood / Nigerian films (including YouTube and streaming releases). Before outputting a title, double-check that every recognized actor actually appears in that exact movie, TV series, or sketch show and that the scene matches its real plot. Never report high confidence for an unverified guess.
 
 Return ONLY valid JSON:
 {"title":"official English title or null","year":2010 or null,"type":"movie" or "tv","season":number or null,"episode":number or null,"confidence":number 0-1,"evidence":"one short sentence citing the actor, scene, or dialogue","scene_context":"short 3-6 word scene description","characters":["up to 3 characters or actors"],"dialogue":["up to 3 exact spoken lines"],"similar":["up to 5 similar titles"]}
