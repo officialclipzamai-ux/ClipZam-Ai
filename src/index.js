@@ -6,10 +6,13 @@ import {
 } from "../functions/api/paystack/verify.js";
 import { onRequestPost as paystackWebhookPost } from "../functions/api/paystack/webhook.js";
 import {
-  getDailyUsage,
-  getSubscriptionState,
+  onRequestGet as subscriptionStatusGet,
+  onRequestPost as subscriptionStatusPost,
+} from "../functions/api/subscription/status.js";
+import {
   jsonResponse,
   normalizeEmail,
+  setAutoRenew,
 } from "../functions/api/_sub.js";
 
 export default {
@@ -39,11 +42,27 @@ export default {
       return paystackWebhookPost({ request, env, ctx });
     }
 
-    if (path === "/api/subscription/status" && method === "GET") {
-      const email = normalizeEmail(url.searchParams.get("email") || "");
-      const subscription = await getSubscriptionState(env, email);
-      const usage = await getDailyUsage(env, email, subscription.dailyLimit);
-      return jsonResponse({ subscription, usage });
+    if (path === "/api/subscription/status") {
+      if (method === "GET") {
+        return subscriptionStatusGet({ request, env, ctx });
+      }
+      if (method === "POST") {
+        return subscriptionStatusPost({ request, env, ctx });
+      }
+    }
+
+    if (path === "/api/subscription/autorenew" && method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const email = normalizeEmail(body?.email || "");
+        if (!email) {
+          return jsonResponse({ error: "Valid email is required." }, 400);
+        }
+        const subscription = await setAutoRenew(env, email, Boolean(body?.autoRenew));
+        return jsonResponse({ status: true, subscription });
+      } catch (_) {
+        return jsonResponse({ error: "Failed to update auto-renewal." }, 500);
+      }
     }
 
     if (path.startsWith("/api/")) {
