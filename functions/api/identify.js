@@ -347,8 +347,6 @@ Do not guess; if you cannot verify a match, return null for title and set initia
     };
   }
 
-  // Only replace an existing visual guess when web search is near-certain (>= 0.85)
-  // and explicitly rejects the initial guess; if video found no title, adopt at >= 0.75.
   if (
     hasVerifiedTitle &&
     ((!guessObj.title && (verifiedConf === null || verifiedConf >= 0.75)) ||
@@ -408,14 +406,6 @@ async function enrichWithTmdb(token, guessObj) {
   const result = {
     identified: !!guessObj.title,
     confidence: clampConfidence(guessObj.confidence),
-    evidence: guessObj.evidence,
-    scene_context: guessObj.scene_context,
-    characters: Array.isArray(guessObj.characters)
-      ? guessObj.characters.slice(0, 3)
-      : [],
-    dialogue: Array.isArray(guessObj.dialogue)
-      ? guessObj.dialogue.slice(0, 3)
-      : [],
     season: guessObj.season,
     episode: guessObj.episode,
   };
@@ -458,7 +448,6 @@ async function enrichWithTmdb(token, guessObj) {
       const forwardRatio = matchedInGuess / guessWords.length;
       const reverseRatio = matchedInHit / hitWords.length;
 
-      // Require strong overlap in BOTH directions so short titles don't match long unrelated titles
       return forwardRatio >= 0.75 && reverseRatio >= 0.5;
     };
 
@@ -497,9 +486,6 @@ async function enrichWithTmdb(token, guessObj) {
       title: hit.title || hit.name,
       year: toCard(hit).year,
       poster: toCard(hit).poster,
-      backdrop: hit.backdrop_path
-        ? `https://image.tmdb.org/t/p/w780${hit.backdrop_path}`
-        : null,
       overview: hit.overview,
       rating: Math.round((hit.vote_average || 0) * 10) / 10,
       tmdb_url: `https://www.themoviedb.org/${kind}/${hit.id}`,
@@ -575,7 +561,6 @@ export async function onRequestPost(context) {
     const apiKey = env.GEMINI_API_KEY;
     const tmdbToken = env.TMDB_TOKEN;
 
-    // Prioritize full multimodal Flash models first for accurate video + actor recognition
     const primaryModel = env.GEMINI_MODEL || "gemini-3.8-flash";
     const modelCandidates = [
       ...new Set([
@@ -606,7 +591,6 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Strip any accidental "data:video/mp4;base64," prefix before validation
     let mediaBase64 = body?.mediaBase64;
     if (typeof mediaBase64 === "string") {
       if (mediaBase64.includes(",")) {
@@ -627,7 +611,6 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Validate clip size BEFORE deducting a daily scan or sending to Gemini
     const approxBytes = getDecodedBase64Size(mediaBase64);
     if (approxBytes > MAX_CLIP_BYTES) {
       return jsonResponse(
@@ -679,7 +662,8 @@ Return ONLY valid JSON:
 If you cannot confidently recognize the movie or show, set title to null and confidence to 0. Never guess a random title.`;
 
     const fullPrompt = clue
-      ? `${basePrompt}\nAdditional user clues: ${clue}`
+      ? `${basePrompt}
+Additional user clues: ${clue}`
       : basePrompt;
 
     const rawGeminiText = await callGemini(
