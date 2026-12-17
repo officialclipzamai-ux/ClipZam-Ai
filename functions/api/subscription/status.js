@@ -1,5 +1,11 @@
 import { getDailyUsage, getSubscriptionState, jsonResponse, normalizeEmail } from "../_sub.js";
 
+function sanitizeSubscription(sub) {
+  if (!sub || typeof sub !== "object") return sub;
+  const { lastReference, ...safe } = sub;
+  return safe;
+}
+
 export async function onRequestGet(context) {
   try {
     const url = new URL(context.request.url);
@@ -9,11 +15,11 @@ export async function onRequestGet(context) {
 
     return jsonResponse({
       status: true,
-      subscription: sub,
+      subscription: sanitizeSubscription(sub),
       usage,
     });
-  } catch (err) {
-    return jsonResponse({ error: err?.message || "Failed to fetch subscription status." }, 500);
+  } catch (_) {
+    return jsonResponse({ error: "Failed to fetch subscription status." }, 500);
   }
 }
 
@@ -26,10 +32,10 @@ export async function onRequestPost(context) {
 
     return jsonResponse({
       status: true,
-      subscription: sub,
+      subscription: sanitizeSubscription(sub),
       usage,
     });
-  } catch (err) {
-    return jsonResponse({ error: err?.message || "Failed to fetch subscription status." }, 500);
+  } catch (_) {
+    return jsonResponse({ error: "Failed to fetch subscription status." }, 500);
   }
 }
