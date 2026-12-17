@@ -7,7 +7,7 @@ import {
 
 const IMG = "https://image.tmdb.org/t/p/w500";
 const MAX_CLIP_BYTES = 20 * 1024 * 1024; // 20 MiB decoded limit
-const TOTAL_REQUEST_BUDGET_MS = 105000; // Illustrative total cap across retries + verification
+const TOTAL_REQUEST_BUDGET_MS = 50000; // Total cap across retries + verification to avoid slow drops
 const MIME_FIX = {
   "video/mov": "video/quicktime",
   "audio/mpeg": "audio/mp3",
@@ -82,7 +82,7 @@ async function callGemini(
   apiKey,
   modelOrList,
   body,
-  timeoutMs = 45000,
+  timeoutMs = 25000,
   deadline = 0
 ) {
   const models = Array.isArray(modelOrList)
@@ -311,7 +311,7 @@ Do not guess; if you cannot verify a match, return null for title and set initia
         },
       },
     },
-    35000,
+    12000,
     deadline
   );
 
@@ -330,6 +330,8 @@ Do not guess; if you cannot verify a match, return null for title and set initia
     hasVerifiedTitle &&
     normalizeTitle(verified.title) === normalizeTitle(guessObj.title);
 
+  const currentConf = clampConfidence(guessObj.confidence);
+
   if (sameTitle) {
     return {
       ...guessObj,
@@ -339,36 +341,39 @@ Do not guess; if you cannot verify a match, return null for title and set initia
       episode: verified.episode ?? guessObj.episode,
       confidence:
         verifiedConf !== null
-          ? verifiedConf
-          : clampConfidence(guessObj.confidence),
+          ? Math.min(0.99, Math.max(currentConf * 0.85, verifiedConf))
+          : currentConf,
       evidence: `${guessObj.evidence || ""} Confirmed by web search.`.trim(),
     };
   }
 
+  // Only replace an existing visual guess when web search is near-certain (>= 0.85)
+  // and explicitly rejects the initial guess; if video found no title, adopt at >= 0.75.
   if (
     hasVerifiedTitle &&
-    (!guessObj.title ||
-      verified.initial_match_confirmed === false ||
-      (verifiedConf !== null && verifiedConf >= 0.7))
+    ((!guessObj.title && (verifiedConf === null || verifiedConf >= 0.75)) ||
+      (verified.initial_match_confirmed === false &&
+        verifiedConf !== null &&
+        verifiedConf >= 0.85))
   ) {
     return {
       ...guessObj,
       title: verified.title.trim(),
-      year: verified.year ?? null,
+      year: verified.year ?? guessObj.year ?? null,
       type: verified.type || guessObj.type,
       season: verified.season ?? null,
       episode: verified.episode ?? null,
-      confidence: verifiedConf !== null ? verifiedConf : 0.7,
+      confidence: verifiedConf !== null ? verifiedConf : 0.75,
       evidence: `Verified by web search from actors, scene, and dialogue.${sceneContext ? ` (${sceneContext})` : ""}`,
     };
   }
 
-  if (verified.initial_match_confirmed === false && !hasVerifiedTitle) {
+  if (verified.initial_match_confirmed === false && guessObj.title) {
     return {
       ...guessObj,
-      confidence: Math.min(clampConfidence(guessObj.confidence), 0.35),
+      confidence: Math.min(currentConf, 0.55),
       evidence:
-        `${guessObj.evidence || ""} Could not confirm this match with web search.`.trim(),
+        `${guessObj.evidence || ""} Web search could not confirm the initial title.`.trim(),
     };
   }
 
@@ -433,16 +438,28 @@ async function enrichWithTmdb(token, guessObj) {
   try {
     const isGoodTmdbMatch = (candidateTitle, candidateHit) => {
       const guessNorm = normalizeTitle(candidateTitle);
-      const hitNorm = normalizeTitle(candidateHit?.title || candidateHit?.name || "");
+      const hitNorm = normalizeTitle(
+        candidateHit?.title || candidateHit?.name || ""
+      );
       if (!guessNorm || !hitNorm) return false;
       if (guessNorm === hitNorm) return true;
 
       const guessWords = guessNorm.split(" ").filter((w) => w.length > 2);
-      const hitWords = new Set(hitNorm.split(" ").filter((w) => w.length > 2));
-      if (!guessWords.length) return false;
+      const hitWords = Array.from(
+        new Set(hitNorm.split(" ").filter((w) => w.length > 2))
+      );
+      if (!guessWords.length || !hitWords.length) return false;
 
-      const matchedWords = guessWords.filter((w) => hitWords.has(w)).length;
-      return matchedWords / guessWords.length >= 0.7;
+      const hitSet = new Set(hitWords);
+      const guessSet = new Set(guessWords);
+      const matchedInGuess = guessWords.filter((w) => hitSet.has(w)).length;
+      const matchedInHit = hitWords.filter((w) => guessSet.has(w)).length;
+
+      const forwardRatio = matchedInGuess / guessWords.length;
+      const reverseRatio = matchedInHit / hitWords.length;
+
+      // Require strong overlap in BOTH directions so short titles don't match long unrelated titles
+      return forwardRatio >= 0.75 && reverseRatio >= 0.5;
     };
 
     const searchWithKind = async (targetKind) => {
@@ -684,7 +701,7 @@ If you cannot confidently recognize the movie or show, set title to null and con
           },
         },
       },
-      45000,
+      25000,
       deadline
     );
 
@@ -708,7 +725,12 @@ If you cannot confidently recognize the movie or show, set title to null and con
         clue
     );
 
-    if (hasSearchClues && deadline - Date.now() >= 10000) {
+    const needsVerification =
+      !guessObj.title ||
+      (guessObj.confidence || 0) < 0.8 ||
+      Boolean(clue);
+
+    if (hasSearchClues && needsVerification && deadline - Date.now() >= 6000) {
       try {
         guessObj = await verifyWithWebSearch(
           apiKey,
