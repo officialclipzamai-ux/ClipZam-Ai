@@ -1,4 +1,22 @@
-import { activateThirtyDayPro, getLimits, jsonResponse, normalizeEmail } from "../_sub.js";
+import { activateProPlan, getLimits, jsonResponse, normalizeEmail } from "../_sub.js";
+
+const TIER_MIN_NGN = {
+  day: 2000,
+  weekly: 3500,
+  monthly: 5000,
+};
+
+function resolveMetaPlan(meta = {}) {
+  const rawTier = typeof meta?.tier === "string" ? meta.tier.trim().toLowerCase() : "";
+  if (rawTier === "day") return { tier: "day", durationDays: 1 };
+  if (rawTier === "weekly") return { tier: "weekly", durationDays: 7 };
+  if (rawTier === "monthly") return { tier: "monthly", durationDays: 30 };
+
+  const days = Number(meta?.duration_days);
+  if (days === 1) return { tier: "day", durationDays: 1 };
+  if (days === 7) return { tier: "weekly", durationDays: 7 };
+  return { tier: "monthly", durationDays: 30 };
+}
 
 async function handleVerify(request, env, referenceInput, emailInput) {
   const secretKey = env.PAYSTACK_SECRET_KEY;
@@ -52,22 +70,32 @@ async function handleVerify(request, env, referenceInput, emailInput) {
     return jsonResponse({ error: "Could not determine customer email from transaction." }, 400);
   }
 
+  const meta = tx.metadata || {};
+  const { tier, durationDays } = resolveMetaPlan(meta);
   const { proMonthlyNgn } = getLimits(env);
-  const expectedKobo = Math.round(proMonthlyNgn * 100);
+  const minNgn = tier === "monthly" ? Math.min(proMonthlyNgn, TIER_MIN_NGN.monthly) : TIER_MIN_NGN[tier];
+  const expectedKobo = Math.round(minNgn * 100);
   const paidKobo = Number(tx.amount || 0);
 
   if (tx.currency !== "NGN" || paidKobo < expectedKobo) {
     return jsonResponse(
       {
         status: false,
-        error: `Paid amount does not match required ₦${proMonthlyNgn} monthly Pro plan.`,
+        error: `Paid amount does not match required ₦${minNgn} for the ${tier} Pro plan.`,
       },
       400
     );
   }
 
-  const sub = await activateThirtyDayPro(env, email, tx.reference || reference, {
+  const autoRenew = tier === "day" ? false : Boolean(meta.auto_renew);
+
+  const sub = await activateProPlan(env, email, tx.reference || reference, {
+    tier,
+    durationDays,
+    autoRenew,
     amountNgn: Math.round(paidKobo / 100),
+    amountUsd: meta.amount_usd || null,
+    currency: tx.currency,
     channel: tx.channel || null,
   });
 
