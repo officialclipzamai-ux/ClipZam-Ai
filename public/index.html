@@ -167,10 +167,8 @@
 </head>
 <body class="flex flex-col pb-20 md:pb-0 selection:bg-sky-500/25 selection:text-white">
 
-  <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-obsidian/88 backdrop-blur-xl">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Custom ClipZam Logo -->
       <a href="#home" id="brandHomeLink" class="inline-flex items-center shrink-0 focus:outline-none py-1">
         <svg class="h-8 sm:h-9 w-auto shrink-0" viewBox="0 0 366 92" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ClipZam">
           <defs>
@@ -197,7 +195,6 @@
         </svg>
       </a>
 
-      <!-- Desktop Navigation -->
       <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
         <button type="button" data-nav="home" class="nav-link px-3.5 py-2 rounded-xl text-white bg-white/[0.08] cursor-pointer transition-colors">Home</button>
         <button type="button" data-nav="history" class="nav-link px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">History</button>
@@ -205,7 +202,6 @@
         <button type="button" data-nav="how-it-works" class="nav-link px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.05] cursor-pointer transition-colors">How It Works</button>
       </nav>
 
-      <!-- Top-Right Scan Counter Pill + Profile Icon Button -->
       <div class="flex items-center gap-2.5 shrink-0">
         <button id="openPlanBtn" type="button" title="View current plan & remaining scans" class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface/95 hover:bg-elevated border border-sky-400/35 hover:border-sky-400/65 flex items-center gap-2 cursor-pointer transition-all shadow-[0_0_20px_rgba(24,144,255,0.18)]">
           <svg id="quotaDiamondIcon" class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
@@ -223,10 +219,8 @@
     </div>
   </header>
 
-  <!-- Main Content -->
   <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-8">
 
-    <!-- VIEW 1: HOME (Hero + Cinema Viewfinder Clip Uploader & 15s Analyzer) -->
     <section id="view-home" class="space-y-6">
       <div class="text-center space-y-2 pt-1">
         <h1 class="font-display font-extrabold text-[34px] sm:text-5xl tracking-tight text-white leading-[1.08]">
@@ -243,7 +237,6 @@
         <div class="pointer-events-none absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-purple-400/45 rounded-bl-md"></div>
         <div class="pointer-events-none absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-purple-400/45 rounded-br-md"></div>
 
-        <!-- Idle State: Cinema Viewfinder Upload Trigger -->
         <label id="drop" class="drop cinema-drop-zone block rounded-2xl py-9 px-5 sm:py-11 sm:px-7 text-center cursor-pointer group">
           <div class="cinema-emblem-orb w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4 rounded-full flex items-center justify-center text-white group-hover:scale-105 transition-transform">
             <svg class="w-10 h-10 sm:w-12 sm:h-12 drop-shadow-[0_4px_12px_rgba(5,8,20,0.4)]" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -273,7 +266,6 @@
           <input type="file" id="file" accept="video/*,audio/*" class="hidden">
         </label>
 
-        <!-- Active / Playback State -->
         <div id="previewStage" class="hidden space-y-4">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -307,7 +299,6 @@
           </div>
         </div>
 
-        <!-- Optional Clues Input -->
         <div class="mt-4 rounded-xl bg-elevated/80 border border-white/[0.08] p-3.5">
           <label for="clueInput" class="flex items-center justify-between text-xs font-semibold text-white mb-2">
             <span>Add Optional Clues</span>
@@ -322,7 +313,6 @@
           >
         </div>
 
-        <!-- Inline Email Gate for Scan #2 & Scan #3 (Free Tier Bot Protection) -->
         <div id="freeEmailGateBox" class="hidden mt-4 rounded-xl bg-sky-950/35 border border-sky-400/35 p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="gateEmailInput" class="text-xs font-semibold text-sky-200">
@@ -341,15 +331,13 @@
           >
         </div>
 
-        <!-- Error / Status Note -->
         <div id="note" class="msg info hidden mt-4 rounded-xl text-xs sm:text-sm" hidden></div>
 
-        <!-- Laser Scan Progress -->
         <div id="progressBarBox" class="hidden mt-4 rounded-xl bg-elevated/90 border border-sky-400/25 p-3.5">
           <div class="flex items-center justify-between text-xs mb-2">
             <span id="progressStageText" class="font-medium text-slate-200 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-              Playing & analyzing 15s clip...
+              Checking clip...
             </span>
             <span id="progressTimerText" class="font-mono text-[11px] text-sky-300">Scanning</span>
           </div>
@@ -358,7 +346,6 @@
           </div>
         </div>
 
-        <!-- Identify Clip CTA -->
         <button id="go" disabled class="mt-4 w-full min-h-[48px] py-3 px-5 rounded-xl font-display font-bold text-sm sm:text-base text-white btn-primary-blue active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span id="goLabel">Identify Clip</span>
@@ -366,7 +353,6 @@
       </div>
     </section>
 
-    <!-- VIEW 2: TODAY'S HISTORY (Auto-Expiring Daily at 12:00 AM) -->
     <section id="view-history" class="hidden space-y-5 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -393,7 +379,6 @@
       <div id="historyList" class="space-y-3"></div>
     </section>
 
-    <!-- VIEW 3: PRICING (Country/Currency Selector + USD Base Tiers + Paystack Checkout) -->
     <section id="view-pricing" class="hidden space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -426,7 +411,6 @@
         </div>
       </div>
 
-      <!-- Live FX Rate & Payment Method Banner -->
       <div class="rounded-2xl bg-elevated/70 border border-white/[0.08] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 text-slate-300">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -437,9 +421,7 @@
         </span>
       </div>
 
-      <!-- 4-Tier Grid: Free + Day Pass ($1.50) + Weekly Pro ($2.50) + Monthly Pro ($3.50) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <!-- Tier 0: Free -->
         <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -461,7 +443,6 @@
           </button>
         </div>
 
-        <!-- Tier 1: Day Pass ($1.50 One-Time) -->
         <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -486,7 +467,6 @@
           </button>
         </div>
 
-        <!-- Tier 2: Weekly Pro ($2.50 / week) -->
         <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -512,7 +492,6 @@
           </button>
         </div>
 
-        <!-- Tier 3: Monthly Pro ($3.50 / month — Best Value) -->
         <div class="glass-card rounded-2xl border-2 border-sky-400/65 p-5 flex flex-col justify-between space-y-5 shadow-2xl shadow-sky-500/15">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -540,7 +519,6 @@
       </div>
     </section>
 
-    <!-- VIEW 4: HOW IT WORKS -->
     <section id="view-how-it-works" class="hidden space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
@@ -584,7 +562,6 @@
     </section>
   </main>
 
-  <!-- Site Footer -->
   <footer class="border-t border-white/[0.08] bg-obsidian/70 backdrop-blur-md py-4 px-4 sm:px-6 text-center">
     <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
       <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
@@ -602,7 +579,6 @@
     </div>
   </footer>
 
-  <!-- Mobile Bottom Navigation Bar -->
   <nav aria-label="Bottom navigation" class="fixed bottom-0 inset-x-0 z-30 md:hidden bg-[#060B1C]/95 backdrop-blur-xl border-t border-white/[0.08]">
     <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
       <button type="button" data-bottom-nav="home" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-sky-400 cursor-pointer">
@@ -627,7 +603,6 @@
     </div>
   </nav>
 
-  <!-- No-Scroll Instant Result Modal / Overlay -->
   <div id="resultModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md">
     <div class="w-full max-w-2xl max-h-[92dvh] bg-surface border border-sky-400/25 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-up">
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/[0.08] bg-obsidian/75 shrink-0">
@@ -649,7 +624,6 @@
     </div>
   </div>
 
-  <!-- Plan, Country Currency & Paystack Checkout Modal -->
   <div id="planModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md">
     <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-surface border border-white/[0.12] rounded-2xl shadow-2xl animate-fade-up">
       <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-white/[0.07]">
@@ -663,7 +637,6 @@
       </div>
 
       <div class="p-5 space-y-4">
-        <!-- Active Plan Status -->
         <div class="flex items-center justify-between text-xs py-2.5 px-3.5 rounded-xl bg-elevated border border-white/[0.07]">
           <span id="modalStatusSummary" class="text-slate-200 font-mono">FREE · 3/3 left today</span>
           <span id="modalExpiryTag" class="font-mono text-emerald-400 hidden"></span>
@@ -671,7 +644,6 @@
 
         <div id="modalAlert" class="hidden rounded-xl px-3.5 py-2.5 text-xs border leading-relaxed"></div>
 
-        <!-- Country & Local Currency Selector -->
         <div class="space-y-1.5">
           <label for="modalCountrySelect" class="block text-xs font-medium text-slate-300">
             Select Country & Currency
@@ -691,7 +663,6 @@
           </p>
         </div>
 
-        <!-- Tier Selector Pills (Day Pass $1.50 | Weekly $2.50 | Monthly $3.50) -->
         <div class="space-y-1.5">
           <span class="block text-xs font-medium text-slate-300">Choose Plan (All-Inclusive Price)</span>
           <div class="grid grid-cols-3 gap-2">
@@ -721,7 +692,6 @@
           </div>
         </div>
 
-        <!-- Auto-Renewal Control (ON by default for Weekly/Monthly, Hidden for One-Time Day Pass) -->
         <div id="autoRenewBox" class="rounded-xl bg-elevated/90 border border-white/[0.08] p-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="text-xs font-semibold text-white flex items-center gap-1.5">
@@ -738,7 +708,6 @@
           </label>
         </div>
 
-        <!-- Email Input -->
         <div>
           <label for="subEmailInput" class="block text-xs font-medium text-slate-300 mb-1.5">
             Email for plan & receipt
@@ -751,7 +720,6 @@
           >
         </div>
 
-        <!-- Checkout CTA -->
         <button id="upgradePaystackBtn" type="button" class="w-full min-h-[46px] py-3 px-4 rounded-xl btn-primary-blue font-display font-bold text-sm text-white cursor-pointer transition-all">
           Pay $3.50 (≈ ₦5,430) via Paystack
         </button>
@@ -759,7 +727,6 @@
     </div>
   </div>
 
-  <!-- Help, Terms & Privacy Info Modal -->
   <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md">
     <div class="w-full max-w-xl max-h-[90dvh] bg-surface border border-white/[0.12] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-up">
       <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-obsidian/75 shrink-0">
@@ -772,7 +739,6 @@
     </div>
   </div>
 
-  <!-- Trailer Modal -->
   <div id="trailerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
     <div class="w-full max-w-2xl bg-surface border border-white/[0.12] rounded-2xl overflow-hidden shadow-2xl animate-fade-up">
       <div class="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
@@ -804,7 +770,6 @@ const CONFIG = {
   MAX_RAW_MB: 45
 };
 
-/* USD All-Inclusive Plans (Paystack fees baked in) */
 const PLANS = {
   day: {
     id: "day",
@@ -835,7 +800,6 @@ const PLANS = {
   }
 };
 
-/* Supported Countries, Currencies & Paystack Settlement Routing */
 const COUNTRIES = {
   NG: {
     code: "NG",
@@ -992,9 +956,6 @@ function getTodayDateString() {
   return new Date().toDateString();
 }
 
-/* ============================================================================
- * Daily Usage Tracking & Midnight Reset
- * ========================================================================== */
 function loadLocalDailyUsage(limit = 3) {
   const today = getTodayDateString();
   try {
@@ -1050,18 +1011,8 @@ function syncUsageFromServer(serverUsage, serverSub, opts = {}) {
   }
 }
 
-function incrementUsageAfterScan() {
-  const limit = Math.max(1, Number(usageState.limit ?? subState.dailyLimit ?? 3));
-  const used = Math.min(limit, (Number(usageState.used) || 0) + 1);
-  const remaining = Math.max(0, limit - used);
-  usageState = { used, remaining, limit };
-  saveLocalDailyUsage(usageState);
-  updateSubscriptionUI();
-}
-
 function needsEmailForNextFreeScan() {
   if (subState.isPro) return false;
-  // Scan #1 is free with no email; Scan #2 and Scan #3 require email for bot protection
   const nextScanNumber = (Number(usageState.used) || 0) + 1;
   return nextScanNumber >= 2 && !getSavedEmail();
 }
@@ -1074,9 +1025,6 @@ function updateFreeEmailGateUI() {
   }
 }
 
-/* ============================================================================
- * Country, Live Currency Conversion & Tier Pricing Logic
- * ========================================================================== */
 function detectDefaultCountry() {
   try {
     const saved = localStorage.getItem(CONFIG.COUNTRY_STORAGE_KEY);
@@ -1249,9 +1197,6 @@ $('autoRenewToggle').addEventListener('change', async e => {
   }
 });
 
-/* ============================================================================
- * Navigation (Home, Today's History, Pricing, How It Works)
- * ========================================================================== */
 function setActiveView(viewName) {
   ['home', 'history', 'pricing', 'how-it-works'].forEach(name => {
     const el = $(`view-${name}`);
@@ -1289,9 +1234,6 @@ $('brandHomeLink').addEventListener('click', e => {
   setActiveView('home');
 });
 
-/* ============================================================================
- * Result Modal (No-Scroll Instant Overlay)
- * ========================================================================== */
 function openResultModal() {
   resultModal.classList.remove('hidden');
   resultModal.classList.add('flex');
@@ -1313,9 +1255,6 @@ $('scanAnotherBtn').addEventListener('click', () => {
   setActiveView('home');
 });
 
-/* ============================================================================
- * Auto-Expiring Daily History (Clears Automatically at 12:00 AM)
- * ========================================================================== */
 function purgeExpiredHistoryIfNeeded() {
   const today = getTodayDateString();
   try {
@@ -1413,9 +1352,6 @@ $('clearHistoryBtn').addEventListener('click', () => {
   renderHistoryList();
 });
 
-/* ============================================================================
- * Email & Subscription State
- * ========================================================================== */
 function getSavedEmail() {
   try {
     return (localStorage.getItem(CONFIG.EMAIL_STORAGE_KEY) || '').trim().toLowerCase();
@@ -1627,9 +1563,6 @@ $('subEmailInput').addEventListener('change', () => {
 });
 $('upgradePaystackBtn').addEventListener('click', startPaystackCheckout);
 
-/* ============================================================================
- * Clip Selection, 15s Window Playback & AI Identification
- * ========================================================================== */
 function show(el, text, cls) {
   el.hidden = false;
   el.classList.remove('hidden');
@@ -1912,16 +1845,16 @@ function startProgress(isTrimming) {
   progressBarBox.classList.remove('hidden');
   progressFill.style.width = isTrimming ? '14%' : '24%';
   progressTimerText.textContent = isTrimming ? '0:00 – 0:15' : 'Scanning';
-  progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>${isTrimming ? 'Playing & capturing selected 15s window...' : 'Playing & analyzing clip...'}`;
+  progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>${isTrimming ? 'Capturing 15s clip...' : 'Checking clip...'}`;
 
   progressTimers.push(setTimeout(() => {
     progressFill.style.width = '60%';
-    progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>Analyzing dialogue, cast & cinematography...`;
+    progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>Searching for a match...`;
   }, isTrimming ? 15500 : 2500));
 
   progressTimers.push(setTimeout(() => {
     progressFill.style.width = '86%';
-    progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>Verifying match & loading TMDB details...`;
+    progressStageText.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>Loading details...`;
   }, isTrimming ? 22000 : 9000));
 }
 
@@ -1969,7 +1902,6 @@ async function identifyOnServer(mediaBlob, activeEmail) {
 
   if (!res.ok) throw new Error(data.error || 'Could not identify this clip.');
 
-  // Always record this completed scan locally, and reconcile with server usage
   const limit = Math.max(1, Number(data?.usage?.limit ?? usageState.limit ?? subState.dailyLimit ?? 3));
   const nextLocalUsed = Math.min(limit, (Number(usageState.used) || 0) + 1);
   if (data?.usage && typeof data.usage.remaining === 'number') {
@@ -1988,7 +1920,6 @@ go.addEventListener('click', async () => {
   if (!clip) return;
   hideNote();
 
-  // Check if remaining scans hit 0
   if ((Number(usageState.remaining) || 0) <= 0) {
     openPlanModal('You have used all your scans for today. Upgrade to ClipZam Pro for 150 scans/day.', 'err');
     return;
@@ -2044,9 +1975,6 @@ go.addEventListener('click', async () => {
   }
 });
 
-/* ============================================================================
- * Trailer & Share
- * ========================================================================== */
 function openTrailer(key, title) {
   $('trailerTitle').textContent = `${title} — Trailer`;
   $('trailerFrame').src = `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0`;
@@ -2101,9 +2029,6 @@ async function shareMatch() {
   }
 }
 
-/* ============================================================================
- * Match Result Render (Opens Instantly in No-Scroll Overlay Modal)
- * ========================================================================== */
 function render(d, options = {}) {
   currentRenderedMatch = d;
 
@@ -2144,18 +2069,6 @@ function render(d, options = {}) {
        </div>`
     : '';
 
-  const charactersHtml = (d.characters && d.characters.length)
-    ? `<div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-         ${d.characters.map(c => `<span class="px-2 py-0.5 rounded-md bg-white/[0.05] text-[11px] text-slate-300">${esc(c)}</span>`).join('')}
-       </div>`
-    : '';
-
-  const dialogueHtml = (d.dialogue && d.dialogue.length)
-    ? `<div class="mt-3 pt-3 border-t border-white/[0.06] space-y-1">
-         ${d.dialogue.map(line => `<p class="text-xs italic text-slate-300 pl-2.5 border-l-2 border-sky-400/70">“${esc(line)}”</p>`).join('')}
-       </div>`
-    : '';
-
   const sim = (d.similar || []).map(s => `
     <div class="flex-none w-24 sm:w-28">
       <div class="aspect-[2/3] w-full rounded-xl overflow-hidden bg-elevated border border-white/[0.08] mb-1.5">
@@ -2186,11 +2099,9 @@ function render(d, options = {}) {
             ${esc(d.title)}
           </h2>
 
-          ${d.scene_context ? `<p class="text-xs sm:text-sm text-sky-300 font-medium mt-1">${esc(d.scene_context)}</p>` : ''}
-
           <div class="mt-3.5 max-w-xs">
             <div class="flex justify-between text-xs font-mono mb-1">
-              <span class="text-slate-400">Match Confidence</span>
+              <span class="text-slate-400">Match</span>
               <span class="font-bold ${pct >= 80 ? 'text-emerald-400' : 'text-sky-300'}">${pct}%</span>
             </div>
             <div class="h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
@@ -2220,15 +2131,6 @@ function render(d, options = {}) {
       </div>
 
       <div class="p-4 sm:p-6 space-y-5 text-sm">
-        ${(d.evidence || dialogueHtml || charactersHtml) ? `
-          <div class="rounded-xl bg-elevated/85 border border-white/[0.08] p-4">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">How we knew</div>
-            ${d.evidence ? `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${esc(d.evidence)}</p>` : ''}
-            ${charactersHtml}
-            ${dialogueHtml}
-          </div>
-        ` : ''}
-
         ${d.episode_title ? `
           <div class="space-y-2.5">
             <h3 class="font-display font-bold text-sm sm:text-base text-white">Episode: ${esc(d.episode_title)}</h3>
@@ -2256,9 +2158,6 @@ function render(d, options = {}) {
   openResultModal();
 }
 
-/* ============================================================================
- * Footer Info Modals (Help & Support, Terms & Conditions, Privacy Policy)
- * ========================================================================== */
 const INFO_MODAL_CONTENT = {
   help: {
     title: 'Help & Support',
