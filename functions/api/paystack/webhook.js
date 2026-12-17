@@ -1,4 +1,22 @@
-import { activateThirtyDayPro, getLimits, jsonResponse, normalizeEmail } from "../_sub.js";
+import { activateProPlan, getLimits, jsonResponse, normalizeEmail } from "../_sub.js";
+
+const TIER_MIN_NGN = {
+  day: 2000,
+  weekly: 3500,
+  monthly: 5000,
+};
+
+function resolveMetaPlan(meta = {}) {
+  const rawTier = typeof meta?.tier === "string" ? meta.tier.trim().toLowerCase() : "";
+  if (rawTier === "day") return { tier: "day", durationDays: 1 };
+  if (rawTier === "weekly") return { tier: "weekly", durationDays: 7 };
+  if (rawTier === "monthly") return { tier: "monthly", durationDays: 30 };
+
+  const days = Number(meta?.duration_days);
+  if (days === 1) return { tier: "day", durationDays: 1 };
+  if (days === 7) return { tier: "weekly", durationDays: 7 };
+  return { tier: "monthly", durationDays: 30 };
+}
 
 function timingSafeEqualHex(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -49,14 +67,22 @@ export async function onRequestPost(context) {
 
     if (event?.event === "charge.success" && event?.data?.status === "success") {
       const tx = event.data;
-      const email = normalizeEmail(tx.customer?.email) || normalizeEmail(tx.metadata?.email);
+      const meta = tx.metadata || {};
+      const email = normalizeEmail(tx.customer?.email) || normalizeEmail(meta?.email);
+      const { tier, durationDays } = resolveMetaPlan(meta);
       const { proMonthlyNgn } = getLimits(env);
-      const expectedKobo = Math.round(proMonthlyNgn * 100);
+      const minNgn = tier === "monthly" ? Math.min(proMonthlyNgn, TIER_MIN_NGN.monthly) : TIER_MIN_NGN[tier];
+      const expectedKobo = Math.round(minNgn * 100);
       const paidKobo = Number(tx.amount || 0);
 
       if (email && tx.currency === "NGN" && paidKobo >= expectedKobo) {
-        await activateThirtyDayPro(env, email, tx.reference || null, {
+        await activateProPlan(env, email, tx.reference || null, {
+          tier,
+          durationDays,
+          autoRenew: tier === "day" ? false : Boolean(meta.auto_renew),
           amountNgn: Math.round(paidKobo / 100),
+          amountUsd: meta.amount_usd || null,
+          currency: tx.currency,
           channel: tx.channel || null,
         });
       }
