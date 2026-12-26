@@ -575,7 +575,6 @@
             <div>
               <div class="flex items-baseline gap-2">
                 <span class="font-display font-extrabold text-3xl text-white">$1.50</span>
-                <span data-local-price="day" class="font-mono text-sm font-semibold text-sky-300">≈ ₦2,330</span>
               </div>
               <p class="text-xs text-slate-400 mt-1">150 scans for 24 hours · No auto-renewal</p>
             </div>
@@ -586,7 +585,7 @@
             </ul>
           </div>
           <button type="button" data-select-tier="day" class="select-tier-btn w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated hover:bg-sky-500/20 border border-sky-400/40 font-display font-bold text-xs sm:text-sm text-white cursor-pointer transition-all">
-            Get Day Pass · $1.50
+            Get Day Pass
           </button>
         </div>
 
@@ -600,7 +599,6 @@
               <div class="flex items-baseline gap-2">
                 <span class="font-display font-extrabold text-3xl text-white">$2.50</span>
                 <span class="text-xs text-slate-400">/ week</span>
-                <span data-local-price="weekly" class="font-mono text-sm font-semibold text-sky-300">≈ ₦3,880</span>
               </div>
               <p class="text-xs text-slate-400 mt-1">150 scans daily · Auto-renews weekly (cancel anytime)</p>
             </div>
@@ -611,7 +609,7 @@
             </ul>
           </div>
           <button type="button" data-select-tier="weekly" class="select-tier-btn w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated hover:bg-sky-500/20 border border-sky-400/40 font-display font-bold text-xs sm:text-sm text-white cursor-pointer transition-all">
-            Start Weekly Pro · $2.50
+            Start Weekly Pro
           </button>
         </div>
 
@@ -625,7 +623,6 @@
               <div class="flex items-baseline gap-2">
                 <span class="font-display font-extrabold text-3xl text-white">$3.50</span>
                 <span class="text-xs text-slate-400">/ month</span>
-                <span data-local-price="monthly" class="font-mono text-sm font-semibold text-sky-300">≈ ₦5,430</span>
               </div>
               <p class="text-xs text-sky-300 mt-1">150 scans daily · Auto-renews monthly (cancel anytime)</p>
             </div>
@@ -636,7 +633,7 @@
             </ul>
           </div>
           <button id="pricingUpgradeBtn" type="button" data-select-tier="monthly" class="select-tier-btn w-full min-h-[46px] py-3 px-4 rounded-xl btn-primary-blue font-display font-bold text-xs sm:text-sm text-white cursor-pointer transition-all">
-            Start Monthly Pro · $3.50
+            Start Monthly Pro
           </button>
         </div>
       </div>
@@ -781,9 +778,6 @@
             <option value="CA">🇨🇦 Canada — CAD (International Card)</option>
             <option value="EU">🇪🇺 Europe — EUR (International Card)</option>
           </select>
-          <p id="modalPaymentMethodHint" class="text-[11px] text-sky-300 font-mono">
-            Charged in NGN via Paystack (Bank Transfer, USSD & Cards supported)
-          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -792,14 +786,12 @@
             <button type="button" data-modal-tier="day" class="modal-tier-card rounded-xl border border-white/[0.1] bg-elevated/80 p-2.5 text-left cursor-pointer transition-all">
               <div class="text-[11px] font-semibold text-slate-300">Day Pass</div>
               <div class="font-display font-extrabold text-sm sm:text-base text-white mt-0.5">$1.50</div>
-              <div data-local-price="day" class="font-mono text-[10px] text-sky-300 mt-0.5">≈ ₦2,330</div>
               <div class="text-[10px] text-slate-400 mt-1">24h · 150 scans</div>
             </button>
 
             <button type="button" data-modal-tier="weekly" class="modal-tier-card rounded-xl border border-white/[0.1] bg-elevated/80 p-2.5 text-left cursor-pointer transition-all">
               <div class="text-[11px] font-semibold text-slate-300">Weekly</div>
               <div class="font-display font-extrabold text-sm sm:text-base text-white mt-0.5">$2.50</div>
-              <div data-local-price="weekly" class="font-mono text-[10px] text-sky-300 mt-0.5">≈ ₦3,880</div>
               <div class="text-[10px] text-slate-400 mt-1">7d · 150/day</div>
             </button>
 
@@ -809,7 +801,6 @@
                 <span class="text-[9px] font-mono uppercase text-sky-300">Best</span>
               </div>
               <div class="font-display font-extrabold text-sm sm:text-base text-white mt-0.5">$3.50</div>
-              <div data-local-price="monthly" class="font-mono text-[10px] text-sky-300 mt-0.5">≈ ₦5,430</div>
               <div class="text-[10px] text-slate-300 mt-1">30d · 150/day</div>
             </button>
           </div>
@@ -1255,33 +1246,21 @@ function updatePricingAndCurrencyUI() {
   const country = COUNTRIES[selectedCountryCode] || COUNTRIES.NG;
   const plan = PLANS[selectedTierId] || PLANS.monthly;
 
-  if (country.currency === "USD") {
-    $('fxRateBannerText').textContent = "Base currency: USD ($1.50 / $2.50 / $3.50 all-inclusive)";
-  } else {
-    const sampleRate = formatConvertedAmount(1, country);
-    $('fxRateBannerText').textContent = `Live rate: $1 USD ≈ ${sampleRate} ${country.currency}`;
+  const fxBanner = $('fxRateBannerText');
+  if (fxBanner) {
+    fxBanner.textContent = country.currency === "USD"
+      ? "Base currency: USD ($1.50 / $2.50 / $3.50 all-inclusive)"
+      : `Live rate: $1 USD ≈ ${formatConvertedAmount(1, country)} ${country.currency}`;
   }
-  $('paymentChannelBannerText').textContent = country.channelSummary;
-  $('modalPaymentMethodHint').textContent = country.checkoutHint;
+  const channelBanner = $('paymentChannelBannerText');
+  if (channelBanner) {
+    channelBanner.textContent = country.channelSummary;
+  }
 
-  ['day', 'weekly', 'monthly'].forEach(tKey => {
-    const p = PLANS[tKey];
-    const formattedLocal = formatConvertedAmount(p.usd, country);
-    document.querySelectorAll(`[data-local-price="${tKey}"]`).forEach(el => {
-      if (country.currency === "USD") {
-        el.textContent = "USD";
-      } else {
-        el.textContent = `≈ ${formattedLocal}`;
-      }
-    });
-  });
-
-  const localTotal = formatConvertedAmount(plan.usd, country);
-  const priceTag = country.currency === "USD"
-    ? `$${plan.usd.toFixed(2)}`
-    : `$${plan.usd.toFixed(2)} (≈ ${localTotal})`;
-
-  $('upgradePaystackBtn').textContent = `Pay ${priceTag} via Paystack`;
+  const payBtn = $('upgradePaystackBtn');
+  if (payBtn) {
+    payBtn.textContent = `Pay $${plan.usd.toFixed(2)} via Paystack`;
+  }
 }
 
 document.querySelectorAll('.country-selector').forEach(sel => {
