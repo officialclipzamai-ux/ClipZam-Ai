@@ -509,7 +509,7 @@
             Unlock More Scans with <span class="text-gradient-watch">ClipZam Pro</span>
           </h2>
           <p class="text-sm text-slate-400 mt-1">
-            All-inclusive pricing in USD with live local currency conversion.
+            Simple USD pricing. Cancel anytime.
           </p>
         </div>
 
@@ -766,7 +766,7 @@
 
         <div class="space-y-1.5">
           <label for="modalCountrySelect" class="block text-xs font-medium text-slate-300">
-            Select Country & Currency
+            Country
           </label>
           <select id="modalCountrySelect" class="country-selector w-full rounded-xl bg-obsidian border border-white/[0.12] focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white cursor-pointer">
             <option value="NG">🇳🇬 Nigeria — NGN (Bank Transfer, USSD, Card)</option>
@@ -781,7 +781,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <span class="block text-xs font-medium text-slate-300">Choose Plan (All-Inclusive Price)</span>
+          <span class="block text-xs font-medium text-slate-300">Choose Plan</span>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" data-modal-tier="day" class="modal-tier-card rounded-xl border border-white/[0.1] bg-elevated/80 p-2.5 text-left cursor-pointer transition-all">
               <div class="text-[11px] font-semibold text-slate-300">Day Pass</div>
@@ -835,7 +835,7 @@
         </div>
 
         <button id="upgradePaystackBtn" type="button" class="w-full min-h-[46px] py-3 px-4 rounded-xl btn-primary-blue font-display font-bold text-sm text-white cursor-pointer transition-all">
-          Pay $3.50 (≈ ₦5,430) via Paystack
+          Pay $3.50 via Paystack
         </button>
       </div>
     </div>
@@ -924,8 +924,7 @@ const COUNTRIES = {
     fallbackRate: 1550,
     roundStep: 10,
     chargeCurrency: "NGN",
-    channelSummary: "Paystack Nigeria · Bank Transfer, USSD & Cards",
-    checkoutHint: "Charged in NGN via Paystack (Bank Transfer, USSD & Cards supported)"
+    channelSummary: "Paystack Nigeria · Bank Transfer, USSD & Cards"
   },
   US: {
     code: "US",
@@ -935,8 +934,7 @@ const COUNTRIES = {
     fallbackRate: 1,
     roundStep: 0.01,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa, Mastercard & Amex",
-    checkoutHint: "Processed securely via Paystack International Card (auto-converted by your bank)"
+    channelSummary: "International Card · Visa, Mastercard & Amex"
   },
   GB: {
     code: "GB",
@@ -946,8 +944,7 @@ const COUNTRIES = {
     fallbackRate: 0.79,
     roundStep: 0.01,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Processed securely via Paystack International Card (auto-converted by your bank)"
+    channelSummary: "International Card · Visa & Mastercard"
   },
   GH: {
     code: "GH",
@@ -957,8 +954,7 @@ const COUNTRIES = {
     fallbackRate: 15.8,
     roundStep: 0.5,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Estimated in GHS · Processed via Paystack International Card"
+    channelSummary: "International Card · Visa & Mastercard"
   },
   KE: {
     code: "KE",
@@ -968,8 +964,7 @@ const COUNTRIES = {
     fallbackRate: 129,
     roundStep: 5,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Estimated in KES · Processed via Paystack International Card"
+    channelSummary: "International Card · Visa & Mastercard"
   },
   ZA: {
     code: "ZA",
@@ -979,8 +974,7 @@ const COUNTRIES = {
     fallbackRate: 18.2,
     roundStep: 1,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Estimated in ZAR · Processed via Paystack International Card"
+    channelSummary: "International Card · Visa & Mastercard"
   },
   CA: {
     code: "CA",
@@ -990,8 +984,7 @@ const COUNTRIES = {
     fallbackRate: 1.39,
     roundStep: 0.01,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Estimated in CAD · Processed via Paystack International Card"
+    channelSummary: "International Card · Visa & Mastercard"
   },
   EU: {
     code: "EU",
@@ -1001,8 +994,7 @@ const COUNTRIES = {
     fallbackRate: 0.92,
     roundStep: 0.01,
     chargeCurrency: "NGN",
-    channelSummary: "International Card · Visa & Mastercard",
-    checkoutHint: "Estimated in EUR · Processed via Paystack International Card"
+    channelSummary: "International Card · Visa & Mastercard"
   }
 };
 
