@@ -514,35 +514,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-2 bg-surface border border-sky-400/30 rounded-xl px-3 py-1.5">
-            <label for="pricingCountrySelect" class="text-xs text-slate-400 shrink-0">Country:</label>
-            <select id="pricingCountrySelect" class="country-selector bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer">
-              <option value="NG" class="bg-obsidian text-white">🇳🇬 Nigeria (NGN)</option>
-              <option value="US" class="bg-obsidian text-white">🇺🇸 United States (USD)</option>
-              <option value="GB" class="bg-obsidian text-white">🇬🇧 United Kingdom (GBP)</option>
-              <option value="GH" class="bg-obsidian text-white">🇬🇭 Ghana (GHS)</option>
-              <option value="KE" class="bg-obsidian text-white">🇰🇪 Kenya (KES)</option>
-              <option value="ZA" class="bg-obsidian text-white">🇿🇦 South Africa (ZAR)</option>
-              <option value="CA" class="bg-obsidian text-white">🇨🇦 Canada (CAD)</option>
-              <option value="EU" class="bg-obsidian text-white">🇪🇺 Europe (EUR)</option>
-            </select>
-          </div>
-
           <button type="button" data-nav="home" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-surface hover:bg-elevated border border-white/[0.08] text-xs font-medium text-slate-200 cursor-pointer">
             ← Scanner
           </button>
         </div>
       </div>
 
-      <div class="rounded-2xl bg-elevated/70 border border-white/[0.08] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="fxRateBannerText">Live rate: $1 USD ≈ ₦1,550 NGN</span>
-        </div>
-        <span id="paymentChannelBannerText" class="font-mono text-[11px] text-sky-300">
-          Paystack Nigeria · Bank Transfer, USSD & Cards
-        </span>
-      </div>
+
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-5">
@@ -1238,16 +1216,6 @@ function updatePricingAndCurrencyUI() {
   const country = COUNTRIES[selectedCountryCode] || COUNTRIES.NG;
   const plan = PLANS[selectedTierId] || PLANS.monthly;
 
-  const fxBanner = $('fxRateBannerText');
-  if (fxBanner) {
-    fxBanner.textContent = country.currency === "USD"
-      ? "Base currency: USD ($1.50 / $2.50 / $3.50 all-inclusive)"
-      : `Live rate: $1 USD ≈ ${formatConvertedAmount(1, country)} ${country.currency}`;
-  }
-  const channelBanner = $('paymentChannelBannerText');
-  if (channelBanner) {
-    channelBanner.textContent = country.channelSummary;
-  }
 
   const payBtn = $('upgradePaystackBtn');
   if (payBtn) {
