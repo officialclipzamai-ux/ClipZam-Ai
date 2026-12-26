@@ -35,6 +35,20 @@
     }
   };
 </script>
+<script>
+  (function() {
+    try {
+      var saved = localStorage.getItem("cz_theme");
+      var pref = (saved === "light" || saved === "dark")
+        ? saved
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", pref);
+      document.documentElement.classList.toggle("dark", pref === "dark");
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", pref === "light" ? "#F4F7FC" : "#050814");
+    } catch (_) {}
+  })();
+</script>
 <style>
   :root {
     --bg: #050814;
@@ -166,6 +180,107 @@
   .animate-fade-up {
     animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
+
+  html[data-theme="light"] {
+    --bg: #F4F7FC;
+    --surface: #FFFFFF;
+    --elevated: #EEF3FA;
+  }
+
+  html[data-theme="light"] body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 85% 50% at 78% 12%, rgba(24, 136, 255, 0.14), rgba(0, 229, 255, 0.04) 52%, transparent 76%),
+      radial-gradient(circle 380px at 50% 48%, rgba(29, 139, 255, 0.08), transparent 72%),
+      radial-gradient(ellipse 65% 45% at 15% 86%, rgba(124, 58, 237, 0.07), transparent 75%);
+    color: #0F172A;
+  }
+
+  html[data-theme="light"] header,
+  html[data-theme="light"] footer {
+    background-color: rgba(255, 255, 255, 0.88) !important;
+    border-color: rgba(15, 23, 42, 0.1) !important;
+  }
+
+  html[data-theme="light"] nav[aria-label="Bottom navigation"] {
+    background-color: rgba(255, 255, 255, 0.96) !important;
+    border-color: rgba(15, 23, 42, 0.1) !important;
+  }
+
+  html[data-theme="light"] .bg-obsidian,
+  html[data-theme="light"] .bg-obsidian\/70,
+  html[data-theme="light"] .bg-obsidian\/75,
+  html[data-theme="light"] .bg-obsidian\/85,
+  html[data-theme="light"] .bg-obsidian\/88,
+  html[data-theme="light"] .bg-obsidian\/90,
+  html[data-theme="light"] .bg-obsidian\/95 {
+    background-color: #F4F7FC !important;
+  }
+
+  html[data-theme="light"] .bg-surface,
+  html[data-theme="light"] .bg-surface\/95 {
+    background-color: #FFFFFF !important;
+  }
+
+  html[data-theme="light"] .bg-elevated,
+  html[data-theme="light"] .bg-elevated\/70,
+  html[data-theme="light"] .bg-elevated\/80,
+  html[data-theme="light"] .bg-elevated\/85,
+  html[data-theme="light"] .bg-elevated\/90 {
+    background-color: #EEF3FA !important;
+  }
+
+  html[data-theme="light"] .glass-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 248, 255, 0.98) 100%);
+    border: 1px solid rgba(14, 116, 144, 0.18);
+    box-shadow: 0 18px 42px -18px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  html[data-theme="light"] .cinema-drop-zone {
+    background: radial-gradient(circle at 50% 38%, rgba(29, 139, 255, 0.10), rgba(241, 246, 255, 0.95) 75%);
+    border-color: rgba(2, 132, 199, 0.42);
+  }
+
+  html[data-theme="light"] .text-white { color: #0F172A !important; }
+  html[data-theme="light"] .text-slate-200 { color: #1E293B !important; }
+  html[data-theme="light"] .text-slate-300 { color: #334155 !important; }
+  html[data-theme="light"] .text-slate-400 { color: #475569 !important; }
+  html[data-theme="light"] .text-slate-500 { color: #64748B !important; }
+  html[data-theme="light"] .text-sky-300 { color: #0369A1 !important; }
+  html[data-theme="light"] .text-sky-400 { color: #0284C7 !important; }
+  html[data-theme="light"] .text-emerald-300 { color: #047857 !important; }
+  html[data-theme="light"] .text-emerald-400 { color: #059669 !important; }
+  html[data-theme="light"] .text-amber-400 { color: #B45309 !important; }
+
+  html[data-theme="light"] .btn-primary-blue,
+  html[data-theme="light"] .btn-primary-blue * {
+    color: #FFFFFF !important;
+  }
+
+  html[data-theme="light"] svg text[fill="#FFFFFF"] {
+    fill: #0F172A;
+  }
+
+  html[data-theme="light"] input,
+  html[data-theme="light"] select {
+    color: #0F172A !important;
+    border-color: rgba(15, 23, 42, 0.16) !important;
+  }
+
+  html[data-theme="light"] input[type="range"].trim-slider {
+    background: rgba(15, 23, 42, 0.14);
+  }
+
+  html[data-theme="light"] .border-white\/\[0\.06\],
+  html[data-theme="light"] .border-white\/\[0\.07\],
+  html[data-theme="light"] .border-white\/\[0\.08\],
+  html[data-theme="light"] .border-white\/\[0\.09\],
+  html[data-theme="light"] .border-white\/\[0\.1\],
+  html[data-theme="light"] .border-white\/\[0\.12\],
+  html[data-theme="light"] .border-white\/\[0\.16\] {
+    border-color: rgba(15, 23, 42, 0.12) !important;
+  }
+
 </style>
 </head>
 <body class="flex flex-col pb-20 md:pb-0 selection:bg-sky-500/25 selection:text-white">
@@ -206,6 +321,11 @@
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark or light theme" title="Switch theme" class="w-9 h-9 rounded-full bg-surface/95 hover:bg-elevated border border-white/[0.16] hover:border-sky-400/50 flex items-center justify-center text-slate-200 cursor-pointer transition-all shrink-0">
+          <svg id="themeSunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg id="themeMoonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
         <button id="openPlanBtn" type="button" title="View current plan & remaining scans" class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface/95 hover:bg-elevated border border-sky-400/35 hover:border-sky-400/65 flex items-center gap-2 cursor-pointer transition-all shadow-[0_0_20px_rgba(24,144,255,0.18)]">
           <svg id="quotaDiamondIcon" class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2L3.5 9.5L12 22L20.5 9.5L12 2Z"/>
@@ -768,6 +888,7 @@ const CONFIG = {
   COUNTRY_STORAGE_KEY: "cz_selected_country",
   USAGE_STORAGE_KEY: "cz_daily_usage_v1",
   HISTORY_STORAGE_KEY: "cz_daily_history_v1",
+  THEME_STORAGE_KEY: "cz_theme",
   MAX_SECONDS: 15,
   MAX_MB: 10,
   MAX_RAW_MB: 45
@@ -2116,7 +2237,7 @@ function render(d, options = {}) {
 
           <div class="mt-4 flex flex-wrap items-center gap-2.5">
             ${d.trailer_key ? `
-              <button type="button" data-trailer-key="${esc(d.trailer_key)}" data-trailer-title="${esc(d.title)}" onclick="openTrailer(this.dataset.trailerKey, this.dataset.trailerTitle)" class="min-h-[40px] px-4 py-2 rounded-xl btn-primary-blue text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <button type="button" data-trailer-key="${esc(d.trailer_key)}" data-trailer-title="${esc(d.title)}" data-trailer-btn="1" class="min-h-[40px] px-4 py-2 rounded-xl btn-primary-blue text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 <span>Watch Trailer</span>
               </button>` : ''}
@@ -2125,7 +2246,7 @@ function render(d, options = {}) {
                 <span>TMDB</span>
                 <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               </a>` : ''}
-            <button id="shareBtn" type="button" onclick="shareMatch()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-elevated hover:bg-white/[0.09] border border-white/[0.09] text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+            <button id="shareBtn" type="button" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-elevated hover:bg-white/[0.09] border border-white/[0.09] text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               <span>Share</span>
             </button>
@@ -2159,6 +2280,16 @@ function render(d, options = {}) {
     </article>`;
 
   openResultModal();
+  const trailerBtn = out.querySelector('[data-trailer-btn="1"]');
+  if (trailerBtn) {
+    trailerBtn.addEventListener('click', () => {
+      openTrailer(trailerBtn.dataset.trailerKey, trailerBtn.dataset.trailerTitle);
+    });
+  }
+  const shareBtn = out.querySelector('#shareBtn');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', shareMatch);
+  }
 }
 
 const INFO_MODAL_CONTENT = {
@@ -2256,7 +2387,46 @@ $('privacyLink')?.addEventListener('click', e => { e.preventDefault(); openInfoM
 $('closeInfoModalBtn')?.addEventListener('click', closeInfoModal);
 $('infoModal')?.addEventListener('click', e => { if (e.target === $('infoModal')) closeInfoModal(); });
 
+
+function getCurrentTheme() {
+  const attr = document.documentElement.getAttribute('data-theme');
+  return attr === 'light' ? 'light' : 'dark';
+}
+
+function updateThemeToggleUI() {
+  const isLight = getCurrentTheme() === 'light';
+  const sun = $('themeSunIcon');
+  const moon = $('themeMoonIcon');
+  if (sun && moon) {
+    sun.classList.toggle('hidden', !isLight);
+    moon.classList.toggle('hidden', isLight);
+  }
+  const btn = $('themeToggleBtn');
+  if (btn) {
+    btn.title = isLight ? 'Switch to dark theme' : 'Switch to light theme';
+  }
+}
+
+function applyTheme(theme, persist = true) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.documentElement.classList.toggle('dark', next === 'dark');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', next === 'light' ? '#F4F7FC' : '#050814');
+  }
+  if (persist) {
+    try { localStorage.setItem(CONFIG.THEME_STORAGE_KEY, next); } catch (_) {}
+  }
+  updateThemeToggleUI();
+}
+
+$('themeToggleBtn')?.addEventListener('click', () => {
+  applyTheme(getCurrentTheme() === 'light' ? 'dark' : 'light', true);
+});
+
 (async function initApp() {
+  applyTheme(getCurrentTheme(), false);
   setSelectedCountry(detectDefaultCountry());
   setSelectedTier("monthly");
   updateAutoRenewUI();
@@ -2279,6 +2449,7 @@ $('infoModal')?.addEventListener('click', e => { if (e.target === $('infoModal')
   await refreshSubscriptionStatus();
   await handlePaystackReturnIfNeeded();
 })();
+window.addEventListener('pagehide', () => { stopProgress(); stopLivePlaybackMonitor(); });
   </script>
 </body>
 </html>
